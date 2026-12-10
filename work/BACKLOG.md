@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-11-27** amb la v0.25.0. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-10** amb la v0.25.1. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -37,6 +37,8 @@ Al-Khazneh r1 passa els controls d’encaix locals a 1:500 i 1:1.000 i en un ret
 **P2.** Comparar la silueta del Cavall Bernat amb el MET5 i el MDT de detall a igual exageració i dues escales. Comprovar la transició del pedaç al laminador i contrastar el refinament amb un altre retall, com el Pedraforca. [Controls del relleu rocós](RELLEU-ROCOS.md)
 
 ### RO-026 — Fidelitat dels edificis i selecció de fonts
+
+La v0.25.1 conserva les petjades tessel·lades que no estan cobertes pels edificis OSM originals. El retall de Pinedes de v0.25.0 només integrava dos edificis; el contrast ICGC retorna 1.870 polígons. Les proves cobreixen respostes escasses, edificis agrupats, parts i patis. Queda validar el mateix retall a la web amb OSM original i Catastre. [Diagnòstic de Pinedes](RO-026-FONTS-EDIFICIS.md#pinedes--resposta-osm-escassa-v0251)
 
 **P1.** Comparar petjades i parts d’ICGC, Catastre i OSM en una segona zona i comprovar que es preserven els edificis independents quan la font els distingeix. L’estudi de fonts fora d’Espanya i de GlobalBuildingAtlas queda com a referència. [Comparativa](RO-026-FONTS-EDIFICIS.md)
 
@@ -109,6 +111,8 @@ Rasant de la v0.23.41 acceptada provisionalment per l’usuari a l’enllaç de 
 A Lleida, queda corregit el tram de carrer a la vora sud que tornava a seguir el vessant a prop d’un pont de vianants. Pendent de revisió visual de la v0.23.42 amb el retall original. [Control de la Seu Vella](RO-052-CONTINUITAT.md#carrer-a-la-vora-de-la-seu-vella-v02342)
 
 ### RO-044 — Catastre per seccions i recuperació de configuracions
+
+La v0.25.1 admet fins a 16 km² totals i planifica seccions UTM de com a màxim 4 km² abans de demanar dades. Pinedes es divideix en quatre blocs; els límits globals de consulta i dades continuen actius. Queda comprovar les quatre entregues reals al visor.
 
 **P1.** La càrrega progressiva està validada a Tamariu. Verificar una consulta amb sectors buits, subdivisions i recuperació de la font després d’un error. [Diagnòstic inicial](arxiu/RO-044-CATASTRE-RECUPERACIO.md)
 

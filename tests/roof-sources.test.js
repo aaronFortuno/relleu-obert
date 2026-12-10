@@ -1,8 +1,48 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-import {parseOSMBuildings,fetchOSMBuildings} from '../src/roof-sources.js';
+import {parseOSMBuildings,fetchOSMBuildings,completeOSMBuildings} from '../src/roof-sources.js';
 import {roofProfile} from '../src/building-roofs.js';import {buildModel,makeProjection} from '../src/geometry.js';import {loadBuildingLayer} from '../src/sources.js';import {auditPart} from '../src/solid-audit.js';import {unzipSync,strFromU8} from 'fflate';import {threeMF} from '../src/export.js';
 const box=(x=0,y=0,s=.001)=>[{lon:x,lat:y},{lon:x+s,lat:y},{lon:x+s,lat:y+s},{lon:x,lat:y+s},{lon:x,lat:y}];
 const way=(id,tags={},geometry=box())=>({type:'way',id,tags:{building:'yes',height:'10',...tags},geometry});
+const tiled=(coordinates)=>({type:'Feature',id:'tile-group',properties:{sourceLayer:'building',render_height:6},geometry:{type:'MultiPolygon',coordinates}});
+const ring=(x=0,y=0,s=.001)=>box(x,y,s).map(p=>[p.lon,p.lat]);
+
+test('sparse original roof data preserves the other footprints in a grouped tile',()=>{
+ const original=parseOSMBuildings({elements:[way(1,{'roof:shape':'gabled','roof:height':'3'})],osm3s:{timestamp_osm_base:'2026-12-10T12:00:00Z'}});
+ const base=tiled([[ring()],[ring(.002)],[ring(.004)]]),before=JSON.stringify(base);
+ const merged=completeOSMBuildings(original,[base]);
+ assert.equal(merged.features.length,2);assert.strictEqual(merged.features[0],original.features[0]);
+ assert.equal(merged.features[1].geometry.coordinates.length,2);assert.equal(JSON.stringify(base),before);
+ assert.equal(merged.metadata.originalCount,1);assert.equal(merged.metadata.tiledFootprintCount,2);
+ assert.equal(merged.metadata.sourceBuildingCount,1);assert.equal(merged.metadata.sourceTimestamp,'2026-12-10T12:00:00.000Z');
+ assert.equal(merged.features[0].properties['roof:shape'],'gabled');
+ assert(merged.warnings.some(w=>w.includes('2 petjades')));
+});
+
+test('an original part does not erase the unmodelled rest of a footprint',()=>{
+ const original=parseOSMBuildings({elements:[way(1,{'building:part':'yes'},box(0,0,.0005))]});
+ const merged=completeOSMBuildings(original,[tiled([[ring()]])]);
+ assert.equal(merged.metadata.tiledFootprintCount,1);
+ const outline=merged.features[1].geometry.coordinates[0][0];
+ const area=Math.abs(outline.reduce((n,p,i)=>{const q=outline[(i+1)%outline.length];return n+p[0]*q[1]-p[1]*q[0];},0)/2);
+ assert(Math.abs(area-0.00000075)<1e-14);
+});
+
+test('original courtyards are not filled with simplified tile buildings',()=>{
+ const original={features:[{...tiled([[ring(),ring(.0002,.0002,.0006)]]),id:'original'}],metadata:{count:1},warnings:[]};
+ const merged=completeOSMBuildings(original,[tiled([[ring()]])]);
+ assert.equal(merged.features.length,1);assert.equal(merged.metadata.tiledFootprintCount,0);
+});
+
+test('building layer combines a nonempty sparse answer and caches the completed layer',async()=>{
+ const previous=globalThis.fetch,base=tiled([[ring()],[ring(.002)]]),r={meta:{bbox:[0,0,.004,.004]},features:[base]};let calls=0;
+ globalThis.fetch=async()=>{calls++;return Response.json({elements:[way(1)]});};
+ try{
+  const layer=await loadBuildingLayer(r,{source:'osm3d'});
+  assert.equal(layer.source,'osm3d');assert.equal(layer.features.length,2);
+  assert.equal(layer.metadata.originalCount,1);assert.equal(layer.metadata.tiledFootprintCount,1);
+  assert.strictEqual(await loadBuildingLayer(r,{source:'osm3d'}),layer);assert.equal(calls,1);
+ }finally{globalThis.fetch=previous;}
+});
 
 test('original roof attributes, explicit metric height and estimated levels remain distinct',()=>{
  const r=parseOSMBuildings({elements:[way(1,{'roof:shape':'gabled','roof:height':'3','roof:direction':'N',height:'12 m'}),way(2,{'building:levels':'2',height:undefined},box(.002))]});

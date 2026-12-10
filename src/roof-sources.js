@@ -30,7 +30,8 @@ function assemble(lines){
 }
 /** Accepts Overpass out geom and OSM API map JSON; preserves source tags and IDs. */
 export function parseOSMBuildings(data,{url='OpenStreetMap original data',retrievedAt=new Date().toISOString()}={}){
-  if(!Array.isArray(data?.elements)||data.elements.length>MAX_ELEMENTS||data.elements.filter(e=>(e.type==='way'||e.type==='relation')&&tagged(e.tags)).length>MAX_FEATURES||data.remark)throw Error('OSM 3D: resposta incompleta o fora del límit d’entitats.');
+  const buildingElements=Array.isArray(data?.elements)?data.elements.filter(e=>(e.type==='way'||e.type==='relation')&&tagged(e.tags)).length:0;
+  if(!Array.isArray(data?.elements)||data.elements.length>MAX_ELEMENTS||buildingElements>MAX_FEATURES||data.remark)throw Error('OSM 3D: resposta incompleta o fora del límit d’entitats.');
   const nodes=new Map(data.elements.filter(e=>e.type==='node').map(e=>[e.id,[e.lon,e.lat]])),ways=new Map(data.elements.filter(e=>e.type==='way').map(e=>[e.id,e])),warnings=[],features=[],relationWays=new Set();let total=0;
   const geometry=e=>{const points=Array.isArray(e.geometry)?e.geometry.map(p=>[p?.lon,p?.lat]):Array.isArray(e.nodes)?e.nodes.map(id=>nodes.get(id)):null;return points&&points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=180&&Math.abs(p[1])<=85)?points:null;};
   const add=(e,poly)=>{
@@ -65,7 +66,45 @@ export function parseOSMBuildings(data,{url='OpenStreetMap original data',retrie
   }
   const explicit=result.filter(f=>f.properties['roof:shape']).length;
   if(result.length&&!explicit)warnings.push('OSM original: aquesta regió no conté atributs de forma de coberta; els edificis sense dades de coberta es mantenen plans.');
-  return {features:result,warnings,metadata:{provider:'OpenStreetMap · cobertes i parts originals',url,license:'ODbL 1.0',retrievedAt,count:result.length,partCount:parts.length,roofAttributeCount:explicit,roofGeometry:'source parameters; not measured roof planes',heightEstimation:'3 m per mapped level only when height is absent'}};
+  return {features:result,warnings,metadata:{provider:'OpenStreetMap · cobertes i parts originals',url,license:'ODbL 1.0',retrievedAt,count:result.length,sourceElementCount:data.elements.length,sourceBuildingCount:buildingElements,
+    ...(Number.isFinite(Date.parse(data.osm3s?.timestamp_osm_base))?{sourceTimestamp:new Date(data.osm3s.timestamp_osm_base).toISOString()}:{}),
+    partCount:parts.length,roofAttributeCount:explicit,roofGeometry:'source parameters; not measured roof planes',heightEstimation:'3 m per mapped level only when height is absent'}};
+}
+
+// Original roof/part data enriches the base layer; a sparse successful answer
+// must not erase the other mapped footprints. Subtract occupied areas so a
+// grouped tile feature cannot duplicate an original roof or lose its neighbours.
+export function completeOSMBuildings(original,tiled){
+  if(!original.features.length)return original;
+  const bounds=poly=>{
+    let w=Infinity,s=Infinity,e=-Infinity,n=-Infinity;
+    for(const [x,y] of poly[0]){w=Math.min(w,x);s=Math.min(s,y);e=Math.max(e,x);n=Math.max(n,y);}
+    return [w,s,e,n];
+  };
+  // Courtyards in the original data must stay empty even when the tile omitted them.
+  const reference=original.features.flatMap(f=>polygons(f).map(poly=>({poly:[poly[0]],bbox:bounds(poly)})));
+  const fallback=[];let retained=0,omitted=0;
+  for(const feature of tiled){
+    const rest=[];
+    for(const poly of polygons(feature)){
+      const b=bounds(poly),matches=reference.filter(r=>r.bbox[0]<=b[2]&&r.bbox[2]>=b[0]&&r.bbox[1]<=b[3]&&r.bbox[3]>=b[1]);
+      if(!matches.length){rest.push(poly);retained++;continue;}
+      try{
+        const remaining=pc.difference([poly],...matches.map(r=>[r.poly]));
+        // Discard narrow tile-quantisation slivers around a matching outline.
+        if(remaining.reduce((n,p)=>n+polygonArea(p),0)<=polygonArea(poly)*.05)continue;
+        const useful=remaining.filter(p=>polygonArea(p)>1e-14);
+        rest.push(...useful);retained+=useful.length;
+      }catch{omitted++;} // Preserve the authoritative roof rather than overlap solids.
+    }
+    if(rest.length)fallback.push({...feature,geometry:{type:'MultiPolygon',coordinates:rest}});
+  }
+  const warnings=[...original.warnings];
+  if(retained)warnings.push(`OSM original: es completen les cobertes i parts originals amb ${retained} petjades de les tessel·les sense atributs originals de coberta.`);
+  if(omitted)warnings.push(`OSM original: ${omitted} petjades complementàries omeses perquè no es poden separar de les cobertes originals.`);
+  return {features:[...original.features,...fallback],warnings,metadata:{...original.metadata,
+    count:original.features.length+fallback.length,originalCount:original.features.length,tiledFootprintCount:retained,tiledOmitted:omitted,
+    ...(retained?{provider:'OpenStreetMap · cobertes originals i petjades OpenFreeMap'}:{})}};
 }
 function validateBBox(bbox){
   if(!Array.isArray(bbox)||bbox.length!==4||!bbox.every(Number.isFinite)||bbox[0]>=bbox[2]||bbox[1]>=bbox[3]||Math.abs(bbox[0])>180||Math.abs(bbox[2])>180||Math.abs(bbox[1])>70||Math.abs(bbox[3])>70)throw Error('OSM 3D: regió invàlida.');

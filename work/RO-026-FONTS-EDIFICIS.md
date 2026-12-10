@@ -45,6 +45,18 @@ Amb aquesta evidència es podrà decidir font principal, complements i substituc
 
 **Actualització posterior a v0.7.0:** obtingudes i comparades les geometries cadastrals del primer retall de la Perica; resposta amb CORS permissiu, parts i famílies distingides. Falta la segona zona, contrastar discrepàncies, provar l’accés dins d’un adaptador de navegador, decidir la política i integrar-la. L’estudi no valida un futur model ni tanca RO-002.
 
+## Pinedes — resposta OSM escassa (v0.25.1)
+
+Informe de l’usuari `relleu-obert-pinedes.json`, generat amb v0.25.0 el 2026-12-10. Centre 41.513978, 1.627379; envolupant `[1.6128311602, 41.5030849443, 1.6419262477, 41.5248711721]`, 2,425 × 2,425 km, peça de 200 × 200 mm i escala aproximada 1:12.126.
+
+- La font triada és `osm3d` (OSM original). El procés acaba correctament amb dos edificis. La màscara del motor també registra dues petjades; no hi ha avisos d’omissió de geometries d’edifici.
+- El contrast directe amb l’adaptador ICGC retorna **1.870 polígons** al mateix bbox. Les quatre tessel·les OpenFreeMap contenen moltes altres petjades agrupades; no es poden comptar com edificis independents a partir del nombre de features ni sense resoldre els duplicats entre tessel·les.
+- El carregador conservava les petjades tessel·lades només si OSM original retornava zero elements o fallava. Una resposta escassa però correcta substituïa tota la capa. La v0.25.1 també conserva les petjades que queden fora de les geometries originals, sense duplicar-les ni omplir els patis originals. Les cobertes i parts originals mantenen prioritat; el complement no inventa atributs de coberta.
+- L’informe antic no conserva el payload d’Overpass ni el recompte rebut abans de parsejar. Les comprovacions actuals d’Overpass/API OSM han estat bloquejades amb HTTP 429; **no es pot afirmar si la causa inicial és una resposta escassa del servidor, desactualització o una geometria no disponible**. Els informes nous inclouen el recompte d’elements, d’edificis d’origen, de petjades complementàries i la data de base d’Overpass quan es facilita.
+- El límit local del Catastre era de 4 km² per retall total, inferior als aproximadament 5,9 km² d’aquesta peça. La v0.25.1 admet fins a 16 km² i calcula quatre blocs UTM de menys de 4 km² per a aquest retall, amb vuit consultes d’edificis/parts. Es mantenen pressupostos globals; una zona densa pot continuar requerint una peça més acotada.
+
+Les regressions cobreixen resposta escassa no buida, agrupació en MultiPolygon, substitució parcial i patis oberts. Queda el contrast al visor de l’usuari amb les tres fonts i la descàrrega del nou informe si encara hi ha omissions. La consulta ICGC només verifica les dades, no valida el detall final de cadascun dels 1.870 polígons. El retard principal de l’informe antic és la fase de vies (91,6 s); la integració dels edificis ocupa 48 ms i la consulta de la font 14,5 s.
+
 ## Fonts fora d’Espanya · v0.23.25
 
 Els projectes nous i les fitxes de la galeria utilitzen «Altura i coberta de les dades». Quan falten cotes, es conserva l’estimació del motor. El límit de 5 m continua disponible i els projectes desats recuperen la representació que tenien.

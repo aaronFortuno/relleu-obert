@@ -12,7 +12,7 @@ test('parts replace their family envelope; zero-floor parts never become six-met
 });
 test('bad or oversized responses, CRS, open rings and duplicate identifiers fail explicitly',()=>{
  for(const raw of ['<bad>', '<ExceptionReport/>','<!DOCTYPE a><a/>',gml().replace('EPSG::25831','EPSG::3857'),gml().replace(ring,ring.replace(/517000 4640700$/,'517001 4640700')),gml('BuildingPart',[{id:'A',floors:1},{id:'A',floors:1}])])assert.throws(()=>parseCadastreGML(raw));
- assert.throws(()=>cadastreQuery([3,41,3.1,41.1]),/4 km/);assert.throws(()=>cadastreQuery([10,48,10.01,48.01]),/àmbit/);
+ assert.throws(()=>cadastreQuery([3,41,3.1,41.1]),/16 km/);assert.throws(()=>cadastreQuery([10,48,10.01,48.01]),/àmbit/);
 });
 test('bounded WFS requests load both families and parts, and do not silently switch provider',async()=>{
  const calls=[],result=await fetchCadastralBuildings([3.204,41.917,3.206,41.919],async url=>{const u=new URL(url);calls.push(u);return new Response(gml(u.searchParams.get('typenames')==='BU.BUILDING'?'Building':'BuildingPart',u.searchParams.get('typenames')==='BU.BUILDING'?[{id:'A'}]:undefined));});

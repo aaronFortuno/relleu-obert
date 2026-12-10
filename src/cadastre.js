@@ -2,14 +2,15 @@ import {XMLParser,XMLValidator} from 'fast-xml-parser';
 import {coordinateTransform} from './local-raster.js';
 export const CADASTRE_URL='https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx';
 export const CADASTRE_LICENSE='https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf';
+const MAX_REGION_AREA=16_000_000,MAX_SECTION_AREA=4_000_000,MAX_RESPONSE_BYTES=20_000_000,MAX_TOTAL_BYTES=40_000_000;
 const array=v=>v==null?[]:Array.isArray(v)?v:[v];
 const value=v=>typeof v==='object'&&v!==null?v['#text']:v;
 const number=v=>value(v)==null||String(value(v)).trim()===''?NaN:Number(value(v));
 export const inCadastreArea=b=>b[0]>=-9.6&&b[2]<=4.5&&b[1]>=35.7&&b[3]<=43.9;
 export function cadastreQuery(bbox){
-  if(!bbox?.every(Number.isFinite)||!inCadastreArea(bbox)||bbox[0]>=bbox[2]||bbox[1]>=bbox[3])throw Error('Catastre: àmbit de prova limitat a la península i les Balears, excloses les hisendes forals.');
+  if(!Array.isArray(bbox)||bbox.length!==4||!bbox.every(Number.isFinite)||!inCadastreArea(bbox)||bbox[0]>=bbox[2]||bbox[1]>=bbox[3])throw Error('Catastre: àmbit de prova limitat a la península i les Balears, excloses les hisendes forals.');
   const [w,s,e,n]=bbox,area=(e-w)*111320*Math.cos((s+n)/2*Math.PI/180)*(n-s)*111320;
-  if(area>4_000_000)throw Error('Catastre: selecciona una àrea de menys de 4 km² per carregar edificis i parts.');
+  if(area>MAX_REGION_AREA)throw Error('Catastre: selecciona una àrea de com a màxim 16 km² per carregar edificis i parts per blocs.');
   const zone=Math.max(29,Math.min(31,Math.floor(((w+e)/2+180)/6)+1)),epsg=25800+zone,t=coordinateTransform(epsg),corners=[[w,s],[e,s],[e,n],[w,n]].map(p=>t.inverse(p));
   return {epsg,bbox:[Math.min(...corners.map(p=>p[0])),Math.min(...corners.map(p=>p[1])),Math.max(...corners.map(p=>p[0])),Math.max(...corners.map(p=>p[1]))]};
 }
@@ -73,7 +74,29 @@ export function cadastralVolumes(buildings,parts,excludedPartFamilies=[]){
   return [...parts.filter(f=>f.properties.above_ground_floors!==0),...buildings.filter(f=>!families.has(f.properties.family))];
 }
 const CADASTRE_TIMEOUT=45000,sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function wfsGet(url,fetcher,{retries=1,backoff=()=>sleep(1500),deadline=Infinity,signal}={}){
+const dataLimit=message=>Object.assign(Error(message),{permanent:true});
+async function boundedBody(response,consumeBytes){
+  if(Number(response.headers?.get('content-length'))>MAX_RESPONSE_BYTES)throw dataLimit('Catastre: resposta massa gran.');
+  if(!response.body?.getReader){
+    const bytes=await response.arrayBuffer();
+    if(bytes.byteLength>MAX_RESPONSE_BYTES)throw dataLimit('Catastre: resposta massa gran.');
+    consumeBytes(bytes.byteLength);
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+  const reader=response.body.getReader(),decoder=new TextDecoder('windows-1252');
+  let length=0,text='';
+  try{
+    while(true){
+      const {done,value}=await reader.read();if(done)break;
+      length+=value.byteLength;consumeBytes(value.byteLength);
+      if(length>MAX_RESPONSE_BYTES)throw dataLimit('Catastre: resposta massa gran.');
+      text+=decoder.decode(value,{stream:true});
+    }
+    return text+decoder.decode();
+  }catch(error){await reader.cancel().catch(()=>{});throw error;}
+  finally{reader.releaseLock();}
+}
+async function wfsGet(url,fetcher,{retries=1,backoff=()=>sleep(1500),deadline=Infinity,signal,consumeBytes}={}){
   const maxRetries=Math.min(1,Math.max(0,Number.isFinite(+retries)?Math.floor(+retries):1));
   for(let attempt=0;;attempt++){
     try{
@@ -82,8 +105,7 @@ async function wfsGet(url,fetcher,{retries=1,backoff=()=>sleep(1500),deadline=In
       const timeout=AbortSignal.timeout(Math.max(1,Math.min(CADASTRE_TIMEOUT,Math.ceil(deadline-Date.now()))));
       const response=await fetcher(url,{signal:signal?AbortSignal.any([signal,timeout]):timeout});
       if(!response.ok)throw Object.assign(Error(`Catastre: error ${response.status} en carregar edificis. Pots triar una altra font.`),{permanent:true});
-      if(Number(response.headers?.get('content-length'))>20_000_000)throw Object.assign(Error('Catastre: resposta massa gran.'),{permanent:true});
-      return new TextDecoder('windows-1252').decode(await response.arrayBuffer());
+      return await boundedBody(response,consumeBytes);
     }catch(e){
       if(signal?.aborted)throw signal.reason;
       if(e?.permanent)throw e;
@@ -97,13 +119,18 @@ export async function fetchCadastralBuildings(bbox,fetcher=fetch,options={}){
   const query=cadastreQuery(bbox),diagnostics={requests:0,subdivisions:0,duplicates:0},deadline=Date.now()+180000,controller=new AbortController();
   const kinds=['Building','BuildingPart'];
   const datasets=kinds.map(()=>new Map()),conflicts=kinds.map(()=>new Map());
-  let active=0,received=0,receivedVertices=0;const waiting=[];
+  let active=0,received=0,receivedVertices=0,receivedBytes=0;const waiting=[];
+  const consumeBytes=bytes=>{
+    receivedBytes+=bytes;
+    diagnostics.receivedBytes=receivedBytes;
+    if(receivedBytes>MAX_TOTAL_BYTES)throw dataLimit('Catastre: el conjunt de zones supera el pressupost de dades. Redueix la regió.');
+  };
   async function request(url){
     if(active>=2)await new Promise(resolve=>waiting.push(resolve));else active++;
-    try{controller.signal.throwIfAborted();return await wfsGet(url,fetcher,{...options,deadline,signal:controller.signal});}
+    try{controller.signal.throwIfAborted();return await wfsGet(url,fetcher,{...options,deadline,signal:controller.signal,consumeBytes});}
     finally{if(waiting.length)waiting.shift()();else active--;}
   }
-  const maxRequests=42; // two kinds × (1 + 4 + 16); at most two connections
+  const maxRequests=42; // Shared across all blocks and both kinds; at most 84 HTTP attempts with one retry.
   async function section(box,kind,depth=0){
     if(++diagnostics.requests>maxRequests)throw Error('Catastre: límit de consultes assolit; no es retornen dades parcials.');
     const params=new URLSearchParams({service:'wfs',version:'2.0.0',request:'getfeature',typenames:'BU.'+kind.toUpperCase(),bbox:box.join(','),srsname:'EPSG::'+query.epsg});
@@ -138,14 +165,15 @@ export async function fetchCadastralBuildings(bbox,fetcher=fetch,options={}){
   }
   const volumes=()=>cadastralVolumes([...datasets[0].values()],[...datasets[1].values()],conflicts[1].values());
   try{
-    if(options.onBatch){
-      const blocks=quadrants(query.bbox);
+    const blocks=initialSections(query.bbox,!!options.onBatch);
+    diagnostics.blocks=blocks.length;
+    if(options.onBatch||blocks.length>1){
       for(const [index,box] of blocks.entries()){
         options.onProgress?.(`Catastre: consultant el bloc ${index+1} de ${blocks.length}…`);
         const pair=await Promise.all(kinds.map(kind=>section(box,kind,1)));
         pair.forEach((features,kind)=>collect(kind,features));
         const features=volumes();
-        options.onBatch({features,completed:index+1,total:blocks.length});
+        options.onBatch?.({features,completed:index+1,total:blocks.length});
       }
     }else{
       for(const [index,kind] of kinds.entries()){
@@ -169,4 +197,18 @@ export async function fetchCadastralBuildings(bbox,fetcher=fetch,options={}){
 function quadrants([w,s,e,n]){
   const x=(w+e)/2,y=(s+n)/2;
   return [[w,s,x,y],[x,s,e,y],[w,y,x,n],[x,y,e,n]];
+}
+function initialSections(box,progressive){
+  // The WFS sees the projected envelope, not the geographic area used to cap
+  // the complete model. Divide before fetching, also without a preview callback.
+  const pending=progressive?quadrants(box):[box],result=[];
+  while(pending.length){
+    const next=pending.shift(),[w,s,e,n]=next;
+    if((e-w)*(n-s)>MAX_SECTION_AREA){
+      pending.push(...quadrants(next));
+      if(pending.length+result.length>21)throw Error('Catastre: límit de consultes assolit; redueix la regió.');
+    }
+    else result.push(next);
+  }
+  return result;
 }

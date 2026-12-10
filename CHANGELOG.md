@@ -1,5 +1,11 @@
 # Canvis
 
+## v0.25.1 — 2026-12-10
+
+- Les cobertes originals d’OSM completen les petjades disponibles en comptes de substituir-les totes quan la resposta és escassa. Els edificis veïns es conserven, sense duplicar les cobertes originals ni omplir-ne els patis. La procedència del complement queda indicada.
+- Catastre disponible en retalls de fins a 16 km², consultats per blocs de com a màxim 4 km². Es mantenen els límits de temps, consultes, entitats i connexions, amb un pressupost explícit de bytes.
+- L’informe de generació inclou els recomptes i les metadades de la capa d’edificis, per distingir omissions de la font i del processament.
+
 ## v0.25.0 — 2026-11-27
 
 - Desfés i Refés al visor de Model complet, amb fins a 20 accions de tanques, superfícies horitzontals i objectes. Els botons i les dreceres Ctrl/Cmd+Z, Ctrl/Cmd+Maj+Z i Ctrl+Y recuperen les edicions sobre el terreny carregat, sense consultar de nou la cartografia. L’historial conserva només punts i ajustos.

@@ -9,7 +9,7 @@ import {loadBuildingsRecoverably} from './building-recovery.js';
 import {recommendedPlace} from './recommended-places.js';
 import {loadInfrastructureOverrides} from './infrastructure-registry.js';
 import {createLandmarkLoader} from './landmarks.js';
-import {fetchOSMBuildings} from './roof-sources.js';
+import {fetchOSMBuildings,completeOSMBuildings} from './roof-sources.js';
 import {loadReliefWaterways,RELIEF_WATERWAY_SOURCE} from './relief-waterways.js';
 import {isReliefTrail} from './relief-trails.js';
 import {fetchOfficialBoundaries,isNationalBoundary,joinNationalBoundaryLines} from './relief-boundary-source.js';
@@ -176,7 +176,7 @@ export async function loadBuildingLayer(region,{source=defaultBuildingSource(reg
   if(source==='osm')result={features:osm,metadata:{provider:'OpenStreetMap · OpenFreeMap',count:osm.length},warnings:[]};
   else if(source==='osm3d'){
     try{
-      result=await fetchOSMBuildings(region.meta.bbox,fetch,{onProgress:progress});
+      result=completeOSMBuildings(await fetchOSMBuildings(region.meta.bbox,fetch,{onProgress:progress}),osm);
       if(!result.features.length&&osm.length)result={
         features:osm,
         metadata:{...result.metadata,provider:'OpenStreetMap · OpenFreeMap (alternativa sense cobertes originals)',count:osm.length,roofSourceEmpty:true},
