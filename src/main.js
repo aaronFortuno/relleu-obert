@@ -1171,7 +1171,7 @@ worker.onmessage=({data})=>{
       (report.displayMilliseconds??=[]).push(performance.now()-displayStarted);
       report.result={widthMM:model.width,heightMM:model.height,scale:model.scale,triangles:model.triangles,buildings:model.buildingCount,
         trees:model.treeCount,vegetationAreaMM2:model.provenance.treeRepresentation?.areaMM2,buildingSource:model.provenance.buildingSource,buildingData:model.provenance.buildings,warnings:model.warnings,
-        coverageCells:model.provenance.coverageCells,surfaceRoads:model.provenance.surfaceRoads};
+        coverageCells:model.provenance.coverageCells,terrainSampling:model.provenance.terrainSampling,surfaceRoads:model.provenance.surfaceRoads};
       if(startCadastre){report.awaitingBuildings=true;report.cadastralBlocks=[];}
       else finishProcessing();
     }

@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-11** amb la v0.25.2. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-11** amb la v0.25.3. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -13,10 +13,11 @@ Les comprovacions de llocs concrets, la revisió del catàleg i la impressió f�
 
 ## Ordre de treball
 
-1. Validar el perfil ferroviari en un retall amb passos a nivell i en un segon amb un pont o túnel. [RO-050](#ro-050--ferrocarrils-diferenciats)
-2. Preparar les cinc boques del primer lot de coves i balmes. [RO-035](#ro-035--cavitats-i-relleus-amb-voladissos)
-3. Continuar la revisió de la galeria per blocs. [RO-046](#ro-046--catàleg-de-llocs-recomanats)
-4. Contrastar la Foradada r3 al visor i reprendre els controls de relleu rocós. [RO-035](#ro-035--cavitats-i-relleus-amb-voladissos) · [RO-023](#ro-023--relleu-local-i-fonts-vectorials-de-més-precisió)
+1. Regenerar Stromboli amb el refinament de la v0.25.3 i contrastar els perímetres al laminador. [RO-023](#ro-023--relleu-local-i-fonts-vectorials-de-més-precisió)
+2. Validar el perfil ferroviari en un retall amb passos a nivell i en un segon amb un pont o túnel. [RO-050](#ro-050--ferrocarrils-diferenciats)
+3. Preparar les cinc boques del primer lot de coves i balmes. [RO-035](#ro-035--cavitats-i-relleus-amb-voladissos)
+4. Continuar la revisió de la galeria per blocs. [RO-046](#ro-046--catàleg-de-llocs-recomanats)
+5. Contrastar la Foradada r3 al visor i comparar les fonts de detall del Cavall Bernat. [RO-035](#ro-035--cavitats-i-relleus-amb-voladissos) · [RO-023](#ro-023--relleu-local-i-fonts-vectorials-de-més-precisió)
 
 ## Desenvolupament i proves
 
@@ -36,7 +37,7 @@ Al-Khazneh r1 passa els controls d’encaix locals a 1:500 i 1:1.000 i en un ret
 
 ### RO-023 — Relleu local i fonts vectorials de més precisió
 
-**P1 · mostreig de Model complet.** Els STL de Stromboli confirmen una graella de 2,083 mm (61,67 m reals), encara amb detall alt. La comparació amb les cotes servides mesura un error absolut p95 de 0,433 mm amb 96 cel·les i de 0,082 mm amb 384. Refinament pendent: recuperar cotes de la font amb pressupost acotat i coherència entre capes, sense una excepció per Stromboli. [Diagnòstic i controls](RELLEU-ROCOS.md#stromboli--mostreig-de-model-complet-2026-12-11)
+**P1 · refinament implementat en v0.25.3, pendent de laminat.** Model complet remostreja la font segons l’error d’altura imprès, amb una graella no uniforme compartida entre terreny, materials i vies. Els tres nivells de detall tenen pressupostos acotats. L’error absolut p95 a detall alt passa de 0,433 a 0,096 mm a Stromboli i de 0,498 a 0,117 mm al Pedraforca, a ×1 i amb les mateixes fonts servides. No hi ha excepcions per ubicació. El model complet d'Stromboli s’ha generat localment, sense 3MF; augmenta de 0,71 a 1,96 milions de triangles i de 16,5 a 50,2 s en dues passades úniques amb les mateixes dades. Proves de plans compartits, edicions i talls correctes. **Següent pas:** regenerar/exportar Stromboli i contrastar les corbes al laminador; no donar per resoltes les zones més abruptes ni confondre refinament amb més precisió de la font. [Implementació, mesures i límits](RELLEU-ROCOS.md#refinament-general-integrat--v0253)
 
 **P2.** Comparar la silueta del Cavall Bernat amb el MET5 i el MDT de detall a igual exageració i dues escales. Comprovar la transició del pedaç al laminador i contrastar el refinament amb un altre retall, com el Pedraforca. [Controls del relleu rocós](RELLEU-ROCOS.md)
 

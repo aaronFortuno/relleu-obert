@@ -2,7 +2,7 @@
 
 ## Stromboli — mostreig de Model complet (2026-12-11)
 
-**Estat: diagnòstic confirmat; refinament de la malla pendent.** L’usuari observa rombes als perímetres del laminat. El STL exportat ja conté aquests plans. El control correspon a una peça de 200 × 200 mm, centre 38.7930080313, 15.2148123836, retall de 5.920 × 5.920 m, escala efectiva 1:29.600 i exageració ×1. Utilitza detall alt (`resolution: 96`) i Mapterhorn z14, 512 píxels per tessel·la.
+**Estat: refinament integrat en v0.25.3; contrast al laminador pendent.** L’usuari observa rombes als perímetres del laminat anterior. El STL exportat ja conté aquests plans. El control correspon a una peça de 200 × 200 mm, centre 38.7930080313, 15.2148123836, retall de 5.920 × 5.920 m, escala efectiva 1:29.600 i exageració ×1. Utilitza detall alt (`resolution: 96`) i Mapterhorn z14, 512 píxels per tessel·la.
 
 La lectura directa dels STL troba una quadrícula de **200/96 = 2,083333 mm**, equivalent a **61,67 m** de terreny per cel·la. En filtrar triangles orientats amunt, no basals i amb àrea XY superior a 0,15 mm², 7.540 triangles de `terrain.stl` tenen els tres vèrtexs en aquesta graella i representen aproximadament el 87% de l’àrea superior analitzada. A `green.stl`, el mateix filtre troba 3.366 triangles i un 78%. La graella apareix en la geometria, encara que aquests percentatges inclouen també interfícies internes dels materials.
 
@@ -12,12 +12,46 @@ S’han tornat a llegir les altituds del mateix bbox de Mapterhorn, sense fallba
 
 | Cel·les per costat | Pas imprès | Error RMS | Error absolut p95 | Màxim |
 | ---: | ---: | ---: | ---: | ---: |
-| 96 (actual) | 2,083 mm | 0,196 mm | 0,433 mm | 1,680 mm |
+| 96 (abans de v0.25.3) | 2,083 mm | 0,196 mm | 0,433 mm | 1,680 mm |
 | 192 (control) | 1,042 mm | 0,096 mm | 0,208 mm | 1,047 mm |
 | 288 (control) | 0,694 mm | 0,063 mm | 0,125 mm | 1,177 mm |
 | 384 (control) | 0,521 mm | 0,041 mm | 0,082 mm | 0,784 mm |
 
-Següent pas: un refinament general de Model complet que torni a mostrejar la font allà on l’error geomètric sigui rellevant a l’escala d’impressió. Dividir els triangles existents conservant els mateixos plans no recuperaria el detall perdut. Cal pressupost de cel·les i memòria, continuïtat entre materials, calçades i talls, i controls en un segon relleu. El control de 384 no és un nou valor integrat ni una proposta d’augmentar cegament per setze el nombre de cel·les de totes les maquetes. Els errors màxims tampoc permeten donar per resoltes les zones més abruptes.
+### Refinament general integrat · v0.25.3
+
+El motor avalua el centre i els quatre mitjos de vora de cada cel·la contra els plans triangulats. L’error es converteix a mil·límetres impresos, amb l’escala i l’exageració vertical. On excedeix la tolerància s’insereixen línies de mostreig X o Y, prioritzades pel guany i el cost. Les cotes noves provenen de la font original: subdividir els plans existents no recuperaria detall. Un pla inclinat queda intacte.
+
+La graella no uniforme conserva totes les línies dels models singulars i dels túnels. No té unions en T i manté la diagonal compartida amb el càlcul de calçades. La mateixa graella alimenta terreny, aigua, vegetació, fonaments d’edificis, vies i talls. Les edicions de capes conserven el camp generat i els seus buffers. Relleu pur manté el seu motor de detall propi.
+
+| Detall de Model complet | Graella inicial | Tolerància mostrejada | Màxim de cel·les | Màxim per eix |
+| --- | ---: | ---: | ---: | ---: |
+| Lleuger | 36 × 36 | 0,25 mm | 8.192 | 144 |
+| Equilibrat | 64 × 64 | 0,14 mm | 32.768 | 256 |
+| Alt | 96 × 96 | 0,08 mm | 65.536 | 384 |
+
+Màxim de quatre rondes. Si una graella singular ja supera el pressupost, es conserva sense ampliar-la. L’informe i la procedència inclouen `terrainSampling`: dimensions inicials i finals, mostres de font, error màxim comprovat i limitació del pressupost. La tolerància guia el refinament; **no garanteix l’error de tota la superfície**. Si s’esgota el pressupost, `budgetLimited` ho indica. Les zones abruptes i la resolució de la font continuen limitant el resultat.
+
+Comparació a ×1 amb punts desplaçats dels nodes, contra les mateixes fonts servides:
+
+| Control amb detall alt | Cel·les abans → després | RMS abans → després | p95 abans → després | Màxim abans → després |
+| --- | ---: | ---: | ---: | ---: |
+| Stromboli · 1:29.600 · Mapterhorn | 9.216 → 65.487 | 0,196 → 0,048 mm | 0,433 → 0,096 mm | 1,680 → 0,784 mm |
+| Pedraforca · 1:10.000 · MET5 | 9.216 → 65.472 | 0,227 → 0,057 mm | 0,498 → 0,117 mm | 2,883 → 1,056 mm |
+
+El refinament del camp ha trigat uns 0,18 s i 0,24 s respectivament; aquests temps no inclouen xarxa ni construcció dels sòlids. S’han comprovat 17.714 punts amb cota superior a 100 m a Stromboli i 66.049 punts al Pedraforca. Tots dos controls arriben al pressupost i mantenen errors residuals: la millora no equival a un aixecament de més resolució.
+
+La maqueta completa d'Stromboli de la galeria (20 × 20 cm, 1:30.000, ×1) s’ha generat localment amb totes les capes, sense exportar 3MF: 65.487 cel·les, 1.960.048 triangles i uns 50,2 s de construcció en aquest equip, davant de 713.242 triangles i 16,5 s amb el motor anterior i les mateixes dades i opcions. La miniatura correspon a la geometria refinada. El nombre de cel·les és un pressupost del camp; el nombre de triangles final també inclou els sòlids de materials, les seves parets i la resta de capes. Són passades locals úniques, no una mitjana de rendiment.
+
+Les proves d’integració comproven plans coincidents entre terreny i materials, sostres horitzontals, reutilització en editar capes i un tall manual fora de les línies de graella, amb volum conservat i superfícies coincidents a banda i banda. Els controls existents de calçades, transicions, arbres, aigua i talls continuen passant. Queden la regeneració i exportació de l’usuari, el contrast de les corbes al laminador i la impressió. Els STL anteriors no canvien.
+
+Reproducció numèrica (un cas cada vegada, sense generar 3MF):
+
+```powershell
+node --max-old-space-size=256 scripts/measure-terrain-refinement.mjs stromboli
+node --max-old-space-size=256 scripts/measure-terrain-refinement.mjs pedraforca
+```
+
+Desa mesures JSON i una comparativa zenital de corbes a `output/terrain-refinement/`: abans a l’esquerra i després a la dreta. Són seccions calculades dels mateixos plans de malla, no una captura del laminador.
 
 ## Cavall Bernat · RO-023
 

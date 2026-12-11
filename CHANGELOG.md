@@ -1,5 +1,11 @@
 # Canvis
 
+## v0.25.3 — 2026-12-11
+
+- Model complet refina la malla segons l’error d’altura a l’escala d’impressió: torna a mostrejar la font d’elevació i afegeix detall on es perd la forma del relleu. Els tres nivells de qualitat mantenen pressupostos de geometria acotats; els plans no es subdivideixen només perquè tinguin pendent.
+- Terreny, materials, calçades i talls comparteixen la graella refinada. L’informe de generació inclou el mostreig real, el pressupost i l’error residual mesurat. Les edicions de capes continuen reutilitzant el terreny.
+- Controls amb les fonts originals d'Stromboli i el Pedraforca: l’error absolut p95 baixa de 0,433 a 0,096 mm i de 0,498 a 0,117 mm, respectivament, a exageració ×1. Miniatura d'Stromboli actualitzada; pendent de contrast al laminador.
+
 ## v0.25.2 — 2026-12-11
 
 - Damenshan s’afegeix a la galeria com a exemple d’istme i península, amb l’enquadrament compartit. Stromboli incorpora una illa volcànica en Model complet a 1:30.000. Tots dos exemples tenen una miniatura del model real i textos en els cinc idiomes.

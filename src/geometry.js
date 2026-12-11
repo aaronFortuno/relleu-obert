@@ -16,6 +16,7 @@ import {waterwayPolygons} from './waterways.js';
 import {polygonOps} from './polygon-ops.js';
 import earcut from 'earcut';
 import {sampleHeight,prepareElevationTiles,createTerrainField,createElevationSampler,focusedTerrainGrid} from './elevation.js';
+import {refineTerrainGrid} from './terrain-refinement.js';
 import {CATEGORIES,groupMaterials} from './materials.js';
 import {polygonTester} from './polygon-index.js';
 import {lineBuffer} from './roads.js';
@@ -338,7 +339,8 @@ function prepareTerrain(data,options,progress,preview,measure){
     const {lo,hi}=paddedFootprintBounds(points,6*scale);
     terrainBands.push({lo,hi,step:Math.max(3*scale,(hi[0]-lo[0])/48,(hi[1]-lo[1])/48)});
   }
-  const surfaceAt=catalogueTerrain((lon,lat)=>rasterHeight?rasterHeight(lon,lat):sampleHeight(prepared.tiles,lon,lat),landforms);
+  const sourceElevation=rasterHeight??createElevationSampler(prepared.tiles);
+  const surfaceAt=catalogueTerrain(sourceElevation,landforms);
   const elevationAt=underlays.length?(lon,lat)=>buildingTerrainHeight(surfaceAt(lon,lat),project([lon,lat]),underlays):surfaceAt;
   let terrainGrid=terrainBands.length?focusedTerrainGrid(width,height,resolution,terrainBands):undefined;
   // A coarse slope cell can lie below the surveyed centreline of a tunnel.
@@ -454,7 +456,18 @@ function prepareTerrain(data,options,progress,preview,measure){
   const bare=measure('terrain.bare',()=>subtract(subtract(land,roadPoly),forest));
   const oceanPoly=merge(cropped(ocean)),hasOcean=oceanPoly.length>0;
   progress('Calculant el camp d’altures…');
-  const field=createTerrainField({width,height,resolution,grid:terrainGrid,at:(x,y)=>{const h=elevationAt(...proj.unproject([x,y]));return hasOcean?Math.max(0,h):h;}});
+  const at=(x,y)=>{const h=elevationAt(...proj.unproject([x,y]));return hasOcean?Math.max(0,h):h;};
+  // Keep the requested coarse grids available to engine clients, while the
+  // three workshop detail levels recover print-relevant source elevations.
+  let sampling;
+  if(resolution>=36){
+    const quality=resolution>=96?{toleranceMM:.08,maxCells:65536,maxAxis:384}:
+      resolution>=64?{toleranceMM:.14,maxCells:32768,maxAxis:256}:{toleranceMM:.25,maxCells:8192,maxAxis:144};
+    const refined=measure('terrain.refinement',()=>refineTerrainGrid({width,height,resolution,grid:terrainGrid,
+      at,zScale:scale*exaggeration,...quality}));
+    terrainGrid=refined.grid;sampling=refined.metadata;
+  }
+  const field=createTerrainField({width,height,resolution,grid:terrainGrid,at});
   let originMeters=Infinity,maximumElevation=-Infinity;
   for(const h of field.values){originMeters=Math.min(originMeters,h);maximumElevation=Math.max(maximumElevation,h);}
   if(hasOcean)originMeters=0;
@@ -489,7 +502,7 @@ function prepareTerrain(data,options,progress,preview,measure){
     }
     return flowingWaterAt(x,y);
   };
-  const terrain={size,exaggeration,resolution,terrainGrid,proj,rect,warnings,landforms,terrainBases:new Map(underlays.map(({id,elevation})=>[id,elevation])),
+  const terrain={size,exaggeration,resolution,terrainGrid,sampling,proj,rect,warnings,landforms,terrainBases:new Map(underlays.map(({id,elevation})=>[id,elevation])),
     useCatalogueAnchors:!data.localDEM,elevationAt:data.terrainRaster?bridgeElevation:elevationAt,cropToElevationWindow:!!data.terrainRaster,deckItems,deckMask,transport,roadPieces,maximumElevation,waterAt,
     roadPoly,forest,bare,waterPoly,land,oceanPoly,inlandSupport:surfacePart(0,inlandSupport),green,cropped,ground,verticalReference,diagnostics:prepared.diagnostics,
     woodsMask:measure('terrain.woods',()=>merge(cropped(woods)),{inputs:woods.length})};
@@ -2054,7 +2067,7 @@ function finishModel(ctx,options,placements,categories,vegetationBudget){
   if(vegetationBudget.eligibleAutomatic>MAX_TREES||vegetationBudget.automaticReduced)warnings.push('Límit de 12.000 arbres: repartits per tota la zona verda; el pinzell té prioritat.');
   if(vegetationBudget.manualDropped)warnings.push('Límit de 12.000 arbres pintats: els nous substitueixen els més antics.');
   if(trees&&!dimensions.visible)warnings.push('Arbres massa petits a aquesta escala: es conserva la superfície del bosc.');
-  const raw={categories:present,width,height,treeCount:placements.length,buildingCount:ctx.buildingCount,scale:options.targetScale??Math.round(1000/ctx.scale),triangles:present.reduce((s,p)=>s+p.faces.length/3,0),warnings,elevationDiagnostics:ctx.diagnostics,provenance:{...ctx.meta,options,vegetationBudget,buildingVolumes:ctx.buildingVolumes,buildingHeightReference:'highest generated-terrain point within the clipped footprint; horizontal roof for limited/source modes',treeMode:'procedural, varied crowns embedded in the generated terrain mesh',treeRepresentation:{crownDiameterMetres:TREE_CROWN_METRES,scale:'horizontal geographic scale; no vertical exaggeration',minimumDiameterMM:MIN_TREE_MM,omittedBelowThreshold:!!trees&&!dimensions.visible,crownTaper:placements[0]?.crownTaper??0},elevation:ctx.meta.terrain?.provider||'Mapterhorn Terrarium',elevationRepairs:ctx.diagnostics,units:'millimeters',verticalExaggeration:options.exaggeration,verticalReference:ctx.verticalReference}};
+  const raw={categories:present,width,height,treeCount:placements.length,buildingCount:ctx.buildingCount,scale:options.targetScale??Math.round(1000/ctx.scale),triangles:present.reduce((s,p)=>s+p.faces.length/3,0),warnings,elevationDiagnostics:ctx.diagnostics,provenance:{...ctx.meta,options,vegetationBudget,buildingVolumes:ctx.buildingVolumes,buildingHeightReference:'highest generated-terrain point within the clipped footprint; horizontal roof for limited/source modes',treeMode:'procedural, varied crowns embedded in the generated terrain mesh',treeRepresentation:{crownDiameterMetres:TREE_CROWN_METRES,scale:'horizontal geographic scale; no vertical exaggeration',minimumDiameterMM:MIN_TREE_MM,omittedBelowThreshold:!!trees&&!dimensions.visible,crownTaper:placements[0]?.crownTaper??0},elevation:ctx.meta.terrain?.provider||'Mapterhorn Terrarium',elevationRepairs:ctx.diagnostics,terrainSampling:ctx.terrain?.sampling,units:'millimeters',verticalExaggeration:options.exaggeration,verticalReference:ctx.verticalReference}};
   const model=groupMaterials(raw,4);for(const material of MATERIALS)if(!model.parts.some(p=>p.id===material.id))warnings.push(`${material.name}: no hi ha geometria exportable d’aquesta capa a les dades carregades.`);
   Object.defineProperty(model,'context',{value:ctx});return model;
 }

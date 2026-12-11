@@ -84,6 +84,8 @@ if(api){
     majorRoads:true,smoothProfiles:true,buildingMode:'source'});
 }
 const model=buildModel({...region,meta:{...region.meta,name}},options,message=>console.log(id,message),api);
+console.log(id,'model',JSON.stringify({milliseconds:performance.now()-started,triangles:model.triangles,
+  terrainSampling:model.provenance.terrainSampling,heapMiB:Math.round(process.memoryUsage().heapUsed/1048576)}));
 const plan=tilePlan(widthMM,heightMM),split=plan.tiles.length>1;
 if(stage==='miniatura'){
   const requireWebp=createRequire(import.meta.resolve('@jsquash/webp/encode.js'));
