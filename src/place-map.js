@@ -1,11 +1,11 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import {parseCoordinates,scaledBBox,physicalBBox,selectionPose,coveringSelectionBox,isPanoramicSize,MIN_PROJECT_SCALE,PURE_SCALE_RANGE,PANORAMIC_SCALE_RANGE} from './selection.js';
+import {parseCoordinates,scaledBBox,physicalBBox,selectionPose,coveringSelectionBox,isPanoramicSize,MIN_PROJECT_SCALE,MAX_PROJECT_SCALE,PURE_SCALE_RANGE,PANORAMIC_SCALE_RANGE} from './selection.js';
 import {recommendedPlace,DEFAULT_PLACE,placeSelection} from './recommended-places.js';
 import {maxRegionScale,regionTileCount,MAX_REGION_TILES} from './region-limits.js';
 import {formatNumber,onLocaleChange,t} from './i18n.js';
 
-export const MAX_PROJECT_SCALE=20000;
+export {MAX_PROJECT_SCALE};
 const MIN_MAP_ZOOM=4;
 
 export function createPlaceMap(container,{onChange,onName,width=150,height=150}){

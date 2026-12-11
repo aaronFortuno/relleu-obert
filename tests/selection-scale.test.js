@@ -75,7 +75,7 @@ test('pure relief uses 1:500,000 for regular squares and rectangles',()=>{
   assert.throws(()=>validateScale(500001,PURE_SCALE_RANGE),/escala/);
 });
 test('fixed scales preserve horizontal scale, dimensions and coordinates at different latitudes',()=>{
-  for(const lat of [0,41.918,65])for(const [widthMM,heightMM]of [[150,150],[150,200],[200,150],[400,400]])for(const scale of [1000,1500,2000,7345]){
+  for(const lat of [0,41.918,65])for(const [widthMM,heightMM]of [[150,150],[150,200],[200,150],[400,400]])for(const scale of [1000,1500,2000,7345,12126.75,22500,27500,30000]){
     const bbox=scaledBBox([lat,3.2075],widthMM,heightMM,scale),proj=makeProjection(bbox,Math.max(widthMM,heightMM),{widthMM,heightMM});
     close(1000/proj.scale,scale);close(proj.width,widthMM);close(proj.height,heightMM);
     const corner=proj.project([bbox[2],bbox[3]]);close(corner[0],widthMM);close(corner[1],heightMM);

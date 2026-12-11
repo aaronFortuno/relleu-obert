@@ -1,5 +1,10 @@
 # Canvis
 
+## v0.25.2 — 2026-12-11
+
+- Damenshan s’afegeix a la galeria com a exemple d’istme i península, amb l’enquadrament compartit. Stromboli incorpora una illa volcànica en Model complet a 1:30.000. Tots dos exemples tenen una miniatura del model real i textos en els cinc idiomes.
+- Model complet arriba a 1:30.000 quan el retall encaixa en el pressupost de dades. El selector d’escala afegeix passos intermedis per ajustar millor l’enquadrament; el zoom del mapa continua admetent escales exactes entre passos.
+
 ## v0.25.1 — 2026-12-10
 
 - Les cobertes originals d’OSM completen les petjades disponibles en comptes de substituir-les totes quan la resposta és escassa. Els edificis veïns es conserven, sense duplicar les cobertes originals ni omplir-ne els patis. La procedència del complement queda indicada.

@@ -9,7 +9,7 @@ import {encode} from 'fast-png';
 import {loadRegion} from '../src/sources.js';
 import {decodeDEMTile} from '../src/dem-decoder.js';
 import {buildModel} from '../src/geometry.js';
-import {scaledBBox,selectionPose,isPanoramicSize,tilePlan,PANORAMIC_SCALE_RANGE,PURE_SCALE_RANGE} from '../src/selection.js';
+import {scaledBBox,selectionPose,isPanoramicSize,tilePlan,PANORAMIC_SCALE_RANGE,PURE_SCALE_RANGE,MAX_PROJECT_SCALE} from '../src/selection.js';
 import {PURE_RELIEF_RESOLUTIONS,splitPureRelief} from '../src/pure-relief-mesh.js';
 import {groupReliefMaterials} from '../src/materials.js';
 import {bambuPlateProject,threeMF} from '../src/export.js';
@@ -34,7 +34,7 @@ assert(published?example:Object.hasOwn(cases,id)&&['fonts','model'].includes(sta
 const chosen=published?{...cases[id],...example,name:example.title,size:[example.width,example.height]}:cases[id];
 const {name,center,size:[widthMM,heightMM],scale,rotation=0,coastal,river,pureRelief=true}=chosen;
 const panoramic=isPanoramicSize(widthMM,heightMM);
-const range=panoramic?PANORAMIC_SCALE_RANGE:pureRelief?PURE_SCALE_RANGE:[100,20000];
+const range=panoramic?PANORAMIC_SCALE_RANGE:pureRelief?PURE_SCALE_RANGE:[100,MAX_PROJECT_SCALE];
 const pose=selectionPose(scaledBBox(center,widthMM,heightMM,scale,range),rotation);
 const directory=new URL('../output/cataleg-relleu/',import.meta.url);
 await mkdir(directory,{recursive:true});
@@ -80,7 +80,7 @@ const region=!published&&panoramic?{...data,forests:[]}:data;
 const api=pureRelief?null:await Module();
 if(api){
   api.setup();
-  Object.assign(options,{surfaceRoads:'regional',roadRise:0,railRise:0,trailWidth:1,estimatedTunnels:true,
+  Object.assign(options,{surfaceRoads:published?'grade-first':'regional',roadRise:0,railRise:0,trailWidth:1,estimatedTunnels:true,
     majorRoads:true,smoothProfiles:true,buildingMode:'source'});
 }
 const model=buildModel({...region,meta:{...region.meta,name}},options,message=>console.log(id,message),api);

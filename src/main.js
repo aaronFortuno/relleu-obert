@@ -348,7 +348,7 @@ function markDirty(){
   dirty=!!region&&!sameBounds(selection,region.meta.bbox);
   if(dirty||model&&selectedPose.rotation!==model.provenance.options.selectionPose?.rotation)requireBuild(statusMessage('pending.selection'));
 }
-const preferredScaleStops=[500,1000,2000,5000,10000,15000];
+const preferredScaleStops=[500,750,1000,1250,1500,1750,2000,2500,3000,3500,4000,4500,5000,6000,7000,8000,9000,10000,12500,15000,17500,20000,22500,25000,27500];
 let scaleStops=[...preferredScaleStops,MAX_PROJECT_SCALE];
 const sameBounds=(a,b)=>a&&b&&a.every((value,i)=>Math.abs(value-b[i])<1e-9);
 function syncSelectionInfo(){

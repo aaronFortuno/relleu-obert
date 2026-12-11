@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseScaleInput,scaledBBox,selectionPose} from '../src/selection.js';
+import {parseScaleInput,scaledBBox,selectionPose,MAX_PROJECT_SCALE} from '../src/selection.js';
 import {regionTileCount,maxRegionScale,regionLimitMessage,MAX_REGION_TILES} from '../src/region-limits.js';
 import {tileList} from '../src/sources.js';
 import {treeDimensions} from '../src/tree-scale.js';
@@ -18,6 +18,26 @@ test('large scales are checked against the same load budget as the sources, with
     const large=selectionPose(scaledBBox(center,w,h,100000),rotation);assert(regionLimitMessage(large,w,h).includes('capacitat'));assert.throws(()=>tileList(large.bbox),/capacitat actual/);
   }
   assert.equal(regionTileCount([0,0,Infinity,1]),Infinity);
+});
+
+test('a 20 cm complete-model island crop at 1:30,000 fits without lifting the source tile budget',()=>{
+  const center=[38.79,15.213],denominator=MAX_PROJECT_SCALE;
+  assert.equal(denominator,30000);
+  const island=selectionPose(scaledBBox(center,200,200,denominator));
+  assert(Math.abs(island.widthM-6000)<1e-6);
+  assert(Math.abs(island.heightM-6000)<1e-6);
+  assert(regionTileCount(island.bbox)<=MAX_REGION_TILES);
+  assert.equal(regionLimitMessage(island,200,200),'');
+  assert.equal(tileList(island.bbox).length,regionTileCount(island.bbox));
+
+  // The new nominal scale does not authorize an oversized physical model.
+  const oversized=selectionPose(scaledBBox(center,500,500,denominator));
+  assert(regionTileCount(oversized.bbox)>MAX_REGION_TILES);
+  assert.throws(()=>tileList(oversized.bbox),/capacitat actual/);
+  const localLimit=Math.min(denominator,maxRegionScale(center,500,500));
+  const bounded=selectionPose(scaledBBox(center,500,500,localLimit));
+  assert(localLimit<denominator);
+  assert.equal(regionLimitMessage(bounded,500,500),'');
 });
 test('procedural crowns scale in real metres instead of keeping a fixed printed diameter',()=>{
   const near=treeDimensions(.1),far=treeDimensions(.05);assert.equal(near.radius/far.radius,2);assert.equal(near.radius/.1,far.radius/.05);assert(near.visible);assert(!treeDimensions(.01).visible);

@@ -1,12 +1,19 @@
 # Catàleg inicial de llocs per a maquetes
 
-RO-046 recull **37 enquadraments**, 23 de **Relleu pur** i 14 de **Model complet**. Els primers permeten reconèixer formes del terreny o del contorn de l’aigua. Els segons relacionen el traçat urbà i les infraestructures amb el lloc on es troben.
+RO-046 recull **39 enquadraments**, 23 de **Relleu pur** i 16 de **Model complet**. Els primers permeten reconèixer formes del terreny o del contorn de l’aigua. Els segons relacionen el traçat urbà i les infraestructures amb el lloc on es troben.
 
 ## Revisió per a maquetes d’aula
 
 La cua comença per la revisió inicial i les sis incorporacions. Després agrupa els retalls que es poden comparar a l’aula. Obre cada retall amb els seus ajustos, comprova la forma en vista zenital i obliqua i registra el resultat del laminat. Apunta si cal canviar l’enquadrament, el gir, l’escala o l’exageració. Un **ajust incorporat** queda pendent de tornar a comprovar. La validació física es registra a part.
 
 Totes les fitxes s’obren amb detall alt, inclòs el panoràmic dels Pirineus. Les notes de generacions anteriors descriuen els ajustos que es van utilitzar en aquelles proves.
+
+### Incorporacions de desembre
+
+| Fitxa | Estat | Què cal comprovar | Ajust o observació |
+| --- | --- | --- | --- |
+| Damenshan · istme i península | **Incorporat · pendent de validació** | El coll de terra connecta la península amb la costa i el mar queda a banda i banda, fins a la base. | Configuració compartida per l’usuari: 20 × 20 cm, centre 27.3225134911, 120.5573966749, 1:10.000, gir 0°, exageració ×1, Model complet, OSM i quatre materials. Miniatura del mateix retall. |
+| Stromboli | **Incorporat · pendent de validació** | L’illa queda sencera, el con emergeix del mar i es distingeix la Sciara del Fuoco. | 20 × 20 cm, centre 38.79, 15.213, 1:30.000, gir 0°, exageració ×1, Model complet, OSM i quatre materials. Retall de 6 × 6 km amb 16 tessel·les. [INGV](https://www.ct.ingv.it/stromboli/) |
 
 ### Revisió inicial
 
@@ -145,7 +152,7 @@ El nou retall reprodueix l’enquadrament de `tenerife.json` aportat per l’usu
 
 El centre de cada fila és el punt mig de l’enquadrament proposat. Pot caure a l’aigua o fora del topònim. La mida i el gir formen part de l’enquadrament. Si es canvia la proporció de la peça, cal mantenir dins del retall els elements citats a la fitxa.
 
-El **Model complet** admet fins a 1:20.000, amb un límit addicional per superfície de càrrega. El **Relleu pur** admet 1:10.000–1:500.000 en formats de fins a 50 cm de costat, i 1:50.000–1:500.000 en el format panoràmic de 51–100 × 10–20 cm. El terreny i l’aigua permeten comparar les formes de les mostres de Relleu pur. [Regles de selecció](../src/selection.js) · [Límits d’escala](../src/place-map.js) · [Seguiment del mode](RO-055-RELLEU-PUR.md)
+El **Model complet** admet fins a 1:30.000, amb un límit addicional per superfície de càrrega. El **Relleu pur** admet 1:10.000–1:500.000 en formats de fins a 50 cm de costat, i 1:50.000–1:500.000 en el format panoràmic de 51–100 × 10–20 cm. El terreny i l’aigua permeten comparar les formes de les mostres de Relleu pur. [Regles de selecció](../src/selection.js) · [Límits d’escala](../src/place-map.js) · [Seguiment del mode](RO-055-RELLEU-PUR.md)
 
 ## Relleu pur
 
@@ -211,6 +218,7 @@ El **Model complet** admet fins a 1:20.000, amb un límit addicional per superf�
 
 | Què representa | Lloc | Centre del retall | Extensió real | Maqueta i escala | Què s’hi hauria de llegir |
 | --- | --- | --- | --- | --- | --- |
+| Illa volcànica | Stromboli (Itàlia) | `38.79,15.213` | 6 × 6 km | 20 × 20 cm · 1:30.000 · ×1 | El con i la Sciara del Fuoco, amb el mar al voltant de tota l’illa. [INGV](https://www.ct.ingv.it/stromboli/) |
 | Anell de canals | Amsterdam · Singelgracht (Països Baixos) | `52.3695,4.8915` [Mapa](https://www.openstreetmap.org/?mlat=52.3695&mlon=4.8915#map=14/52.3695/4.8915) | 2,5 × 2,5 km | 25 × 25 cm · 1:10.000 | Els canals concèntrics i les illes edificades. La lectura depèn de la continuïtat de l’aigua entre ponts. [UNESCO](https://whc.unesco.org/en/list/1349/maps/) |
 | Trames urbanes en pendent | Lisboa · Alfama i Baixa (Portugal) | `38.7125,-9.1320` [Mapa](https://www.openstreetmap.org/?mlat=38.7125&mlon=-9.1320#map=14/38.7125/-9.1320) | 2 × 2 km | 20 × 20 cm · 1:10.000 | El contrast entre els carrers irregulars d’Alfama i la quadrícula de la Baixa, del castell cap al Tajo. [Turisme de Lisboa](https://www.visitlisboa.com/en/places/baixa-chiado) |
 | Ciutat de canals | Venècia · Gran Canal (Itàlia) | `45.4370,12.3330` [Mapa](https://www.openstreetmap.org/?mlat=45.4370&mlon=12.3330#map=14/45.4370/12.3330) | 3 × 3 km | 15 × 15 cm · 1:20.000 | El Gran Canal i els fronts edificats. Els canals menors són una comprovació de detall. [UNESCO](https://whc.unesco.org/en/list/394/) |
@@ -219,6 +227,7 @@ El **Model complet** admet fins a 1:20.000, amb un límit addicional per superf�
 
 | Què representa | Lloc | Centre del retall | Extensió real | Maqueta i escala | Què s’hi hauria de llegir |
 | --- | --- | --- | --- | --- | --- |
+| Istme i península | Damenshan (Xina) | `27.3225134911,120.5573966749` | 2 × 2 km | 20 × 20 cm · 1:10.000 · ×1 | La franja estreta que connecta Damenshan amb la costa, amb mar als dos costats. Enquadrament compartit per l’usuari. |
 | Quadrícula i riu urbà | Chicago · Riu i Loop (EUA) | `41.8870,-87.6265` [Mapa](https://www.openstreetmap.org/?mlat=41.8870&mlon=-87.6265#map=14/41.8870/-87.6265) | 2,5 × 2,5 km | 25 × 25 cm · 1:10.000 | El riu, els ponts i els carrers en quadrícula. La silueta dels gratacels requereix alçades d’edificis contrastades. [Ajuntament de Chicago](https://chicago.gov/city/en/sites/chicagoriverwalk/home.html.html) |
 | Centre històric andí | Cusco · Plaça d’Armes i entorn (Perú) | `-13.5170,-71.9780` [Mapa](https://www.openstreetmap.org/?mlat=-13.5170&mlon=-71.9780#map=14/-13.5170/-71.9780) | 2,4 × 2,4 km | 24 × 24 cm · 1:10.000 | La plaça, el pendent i la trama formada per la ciutat inca i la colonial. Cal comprovar la continuïtat de les petjades. [UNESCO](https://whc.unesco.org/en/list/273/maps/) |
 

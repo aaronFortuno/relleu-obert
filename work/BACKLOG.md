@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-10** amb la v0.25.1. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-11** amb la v0.25.2. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -21,6 +21,8 @@ Les comprovacions de llocs concrets, la revisió del catàleg i la impressió f�
 ## Desenvolupament i proves
 
 ### RO-046 — Catàleg de llocs recomanats
+
+La v0.25.2 incorpora Damenshan amb el retall compartit per l’usuari i Stromboli com a illa volcànica en Model complet a 1:30.000. Tenen miniatures del generador real i textos en els cinc idiomes. El límit de 16 tessel·les es manté i el selector d’escala ofereix més passos intermedis. Els dos models s’han generat localment sense exportar 3MF; queden la revisió al visor de l’usuari i el laminat. [Fitxes noves](RO-046-CATALEG.md#incorporacions-de-desembre)
 
 El Pont Vell de Besalú passa les proves locals amb els edificis ICGC, dos retalls complets i un de parcial. Queden la revisió de l’usuari i el laminat dels arcs. [Validació](arxiu/HISTORIAL.md#v02345--torres-de-pont-a-la-capa-icgc)
 
