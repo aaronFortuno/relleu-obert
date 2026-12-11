@@ -36,6 +36,8 @@ Al-Khazneh r1 passa els controls d’encaix locals a 1:500 i 1:1.000 i en un ret
 
 ### RO-023 — Relleu local i fonts vectorials de més precisió
 
+**P1 · mostreig de Model complet.** Els STL de Stromboli confirmen una graella de 2,083 mm (61,67 m reals), encara amb detall alt. La comparació amb les cotes servides mesura un error absolut p95 de 0,433 mm amb 96 cel·les i de 0,082 mm amb 384. Refinament pendent: recuperar cotes de la font amb pressupost acotat i coherència entre capes, sense una excepció per Stromboli. [Diagnòstic i controls](RELLEU-ROCOS.md#stromboli--mostreig-de-model-complet-2026-12-11)
+
 **P2.** Comparar la silueta del Cavall Bernat amb el MET5 i el MDT de detall a igual exageració i dues escales. Comprovar la transició del pedaç al laminador i contrastar el refinament amb un altre retall, com el Pedraforca. [Controls del relleu rocós](RELLEU-ROCOS.md)
 
 ### RO-026 — Fidelitat dels edificis i selecció de fonts

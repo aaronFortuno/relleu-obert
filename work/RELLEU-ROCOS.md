@@ -1,5 +1,24 @@
 # Pilot de relleu rocós
 
+## Stromboli — mostreig de Model complet (2026-12-11)
+
+**Estat: diagnòstic confirmat; refinament de la malla pendent.** L’usuari observa rombes als perímetres del laminat. El STL exportat ja conté aquests plans. El control correspon a una peça de 200 × 200 mm, centre 38.7930080313, 15.2148123836, retall de 5.920 × 5.920 m, escala efectiva 1:29.600 i exageració ×1. Utilitza detall alt (`resolution: 96`) i Mapterhorn z14, 512 píxels per tessel·la.
+
+La lectura directa dels STL troba una quadrícula de **200/96 = 2,083333 mm**, equivalent a **61,67 m** de terreny per cel·la. En filtrar triangles orientats amunt, no basals i amb àrea XY superior a 0,15 mm², 7.540 triangles de `terrain.stl` tenen els tres vèrtexs en aquesta graella i representen aproximadament el 87% de l’àrea superior analitzada. A `green.stl`, el mateix filtre troba 3.366 triangles i un 78%. La graella apareix en la geometria, encara que aquests percentatges inclouen també interfícies internes dels materials.
+
+`createTerrainField` mostreja les cotes als nodes d’aquesta graella. `terrainPatches` divideix cada cel·la sempre per la mateixa diagonal inferior esquerra–superior dreta. Els altres punts interpolen aquests plans. El perfil cònic i les pendents contínues de Stromboli fan visible aquesta limitació general. L’ombrejat suau del visor no modifica els triangles que s’exporten.
+
+S’han tornat a llegir les altituds del mateix bbox de Mapterhorn, sense fallback, mostres invàlides, pics ni reparacions. Comparació de camps, sense generar una altra maqueta: 17.714 punts amb cota superior a 100 m, extrets d’una graella de 257 × 257 amb desplaçaments de 0,37 i 0,61 de cel·la per evitar els nodes. La diferència és respecte al mostrejador bilineal de la font servida, no respecte a un aixecament independent.
+
+| Cel·les per costat | Pas imprès | Error RMS | Error absolut p95 | Màxim |
+| ---: | ---: | ---: | ---: | ---: |
+| 96 (actual) | 2,083 mm | 0,196 mm | 0,433 mm | 1,680 mm |
+| 192 (control) | 1,042 mm | 0,096 mm | 0,208 mm | 1,047 mm |
+| 288 (control) | 0,694 mm | 0,063 mm | 0,125 mm | 1,177 mm |
+| 384 (control) | 0,521 mm | 0,041 mm | 0,082 mm | 0,784 mm |
+
+Següent pas: un refinament general de Model complet que torni a mostrejar la font allà on l’error geomètric sigui rellevant a l’escala d’impressió. Dividir els triangles existents conservant els mateixos plans no recuperaria el detall perdut. Cal pressupost de cel·les i memòria, continuïtat entre materials, calçades i talls, i controls en un segon relleu. El control de 384 no és un nou valor integrat ni una proposta d’augmentar cegament per setze el nombre de cel·les de totes les maquetes. Els errors màxims tampoc permeten donar per resoltes les zones més abruptes.
+
 ## Cavall Bernat · RO-023
 
 Quatre controls amb el mateix centre (41,6007 N, 1,8227 E), base de 150 × 150 mm i exageració ×1,5. Mateix mostreig i criteri de triangulació de Relleu pur per a cada parell. Mapterhorn ha servit quatre tessel·les a zoom 14 de 512 píxels de costat. L’ICGC ha servit el MET5 de 5 m en ArcGrid via WCS, amb `Access-Control-Allow-Origin: *` a la petició de prova. El control de 300 m fa servir la malla fora del rang actual del selector de Relleu pur.
