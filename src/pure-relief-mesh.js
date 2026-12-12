@@ -121,8 +121,9 @@ function hasMarineNodes(grid,bounds){
 
 export function reliefParts(grid,bounds=wholeGrid(grid)){
   const coastal=hasMarineNodes(grid,bounds);
-  const skins=coastal||grid.scores||grid.lakeWeights||grid.forestWeights?coverageSkins(grid,bounds,coastal):[];
-  const layered=skins.slice(1,5).some(Boolean);
+  const channels=(grid.channelStrips??grid.streamStrips)?.some(column=>column.length);
+  const skins=coastal||grid.scores||grid.lakeWeights||grid.forestWeights||channels?coverageSkins(grid,bounds,coastal):[];
+  const layered=channels||skins.slice(1,5).some(Boolean);
   const base=coastal?skins[6]:fractionalBounds(bounds)?clippedReliefCore(grid,bounds,layered?RELIEF_SKIN_DEPTH:0):reliefBase(grid,bounds,layered);
   const terrain=base&&(coastal||layered?combine(base,skins[0]):base);
   const parts=[];

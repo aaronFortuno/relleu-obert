@@ -10,7 +10,7 @@ const settings={
   sizePreset:'15x20',pureRelief:false,
   pose:{center:[42.16,1.75],widthM:3000,heightM:4000,rotation:27},
   materials:{count:4,assignments:defaultAssignments(4)},
-  options:{detail:36,refineTerrain:false,streams:true,streamWidth:1.5,reliefTrails:false,reliefTrailWidth:.42,
+  options:{detail:36,refineTerrain:false,streams:true,streamWidth:1.5,waterwayDetail:'all',reliefTrails:false,reliefTrailWidth:.42,
     boundaryStyles:defaultBoundaryStyles(),exaggeration:1.5,roadRise:.5,railRise:0,trailWidth:1,
     estimatedTunnels:true,majorRoads:true,buildingSource:'catastre',buildingMode:'source',maxBuildingHeight:5,
     trees:true,treeType:'mixed',brushDensity:.5,brushRadius:5,vegetationHeight:1.3,vegetationNoise:65,split:false,exportFormat:'bambu'},
@@ -24,6 +24,46 @@ function memoryStorage(){
   const values=new Map();
   return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
 }
+
+test('waterway detail and refinement round-trip in drafts with manual edits in both modes',()=>{
+  const storage=memoryStorage();
+  for(const pureRelief of [false,true])for(const refineTerrain of [false,true])for(const waterwayDetail of ['all','permanent','rivers']){
+    const input={...settings,pureRelief,options:{...settings.options,waterwayDetail,refineTerrain},
+      mesh:new Float32Array(2),history:{private:true}};
+    writeProjectDraft(storage,input,{now});
+    const recovered=readProjectDraft(storage).settings;
+    assert.equal(recovered.pureRelief,pureRelief);
+    assert.equal(recovered.options.refineTerrain,refineTerrain);
+    assert.equal(recovered.options.waterwayDetail,waterwayDetail);
+    for(const key of ['fences','horizontalSurfaces','objects','strokes'])assert.deepEqual(recovered[key],settings[key]);
+    for(const key of ['mesh','history'])assert.equal(Object.hasOwn(recovered,key),false);
+  }
+});
+
+test('older drafts default to all waterways, and invalid choices preserve the existing draft',()=>{
+  const storage=memoryStorage();
+  for(const pureRelief of [false,true]){
+    const {waterwayDetail,...options}=settings.options;
+    writeProjectDraft(storage,{...settings,pureRelief,options},{now});
+    const legacy=JSON.parse(storage.getItem(PROJECT_DRAFT_KEY));
+    delete legacy.settings.options.waterwayDetail;
+    storage.setItem(PROJECT_DRAFT_KEY,JSON.stringify(legacy));
+    assert.equal(readProjectDraft(storage).settings.options.waterwayDetail,'all');
+    const original=storage.getItem(PROJECT_DRAFT_KEY);
+    for(const waterwayDetail of ['seasonal','',0,true,null,undefined,[],{}]){
+      assert.throws(()=>writeProjectDraft(storage,{...settings,pureRelief,options:{...options,waterwayDetail}},{now}),{code:'DRAFT_INVALID'});
+      assert.equal(storage.getItem(PROJECT_DRAFT_KEY),original);
+      if(waterwayDetail!==undefined){
+        legacy.settings.options.waterwayDetail=waterwayDetail;
+        const malformed=JSON.stringify(legacy);
+        storage.setItem(PROJECT_DRAFT_KEY,malformed);
+        assert.throws(()=>readProjectDraft(storage),{code:'DRAFT_INVALID'});
+        assert.equal(storage.getItem(PROJECT_DRAFT_KEY),malformed);
+        storage.setItem(PROJECT_DRAFT_KEY,original);
+      }
+    }
+  }
+});
 
 test('a local draft round-trips manual edits and settings without touching the saved library',()=>{
   const storage=memoryStorage(),input=structuredClone(settings);

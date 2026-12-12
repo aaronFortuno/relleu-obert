@@ -252,7 +252,8 @@ test('pure relief prints a stream narrower than a terrain cell, including both s
   const audit=auditPart(part);
   assert.deepEqual(audit.errors,[]);
   assert(audit.dimensions[1]>=.449&&audit.dimensions[1]<.5);
-  assert(audit.dimensions[2]>.36);
+  for(let i=0;i<part.vertices.length;i+=6)
+    assert(Math.abs(part.vertices[i+2]-Math.max(model.reliefGrid.minimumSurfaceMM,part.vertices[i+5]+.35))<1e-4);
   const widened=auditPart(rendered(2).parts.find(p=>p.id==='inland-water'));
   assert(widened.dimensions[1]>=.899);
   assert(!buildModel(data,{...options,streams:false}).parts.some(p=>p.id==='inland-water'));
@@ -286,7 +287,9 @@ test('pure relief uses the mapped width of a flowing-water polygon without a cen
   const water=auditPart(model.parts.find(part=>part.id==='inland-water'));
   assert.deepEqual(water.errors,[]);
   assert(Math.abs(water.dimensions[1]-20)<.001);
-  assert(water.dimensions[2]>.36);
+  const part=model.parts.find(part=>part.id==='inland-water');
+  for(let i=0;i<part.vertices.length;i+=6)
+    assert(Math.abs(part.vertices[i+2]-Math.max(model.reliefGrid.minimumSurfaceMM,part.vertices[i+5]+.35))<1e-4);
   const widened=updatePureRelief(model,{streamWidth:1});
   assert.equal(widened.provenance.streamCount,1);
   assert.equal(updatePureRelief(widened,{streamWidth:0}).provenance.streamCount,0);
@@ -320,7 +323,14 @@ test('live pure-relief changes retain sampled terrain, strokes and printable wat
   const flowing=updatePureRelief(painted,{streams:true,streamWidth:2});
   const raised=updatePureRelief(flowing,{exaggeration:2.5});
   const rebuilt=buildModel(region,{...settings,streams:true,streamWidth:2,exaggeration:2.5,strokes:[stroke],vegetationHeight:1.4});
-  for(const id of ['terrain','forest','water'])assert.equal(flowing.categories.find(part=>part.id===id),painted.categories.find(part=>part.id===id));
+  // Water now replaces the surface skin instead of overlapping its material.
+  // Geometry at the channel changes, while the sampled elevation field and
+  // marine volume remain the same (no source reload or terrain resampling).
+  for(const id of ['terrain','forest'])assert.equal(
+    flowing.categories.find(part=>part.id===id)===painted.categories.find(part=>part.id===id),false,id+' skin must be cut for water');
+  const bytes=array=>Buffer.from(array.buffer,array.byteOffset,array.byteLength);
+  for(const key of ['vertices','faces'])assert.equal(Buffer.compare(
+    bytes(flowing.categories.find(part=>part.id==='water')[key]),bytes(painted.categories.find(part=>part.id==='water')[key])),0,'marine '+key);
   assert.equal(flowing.reliefGrid.heights,painted.reliefGrid.heights);
   for(const key of ['diagonals','lakeWeights','oceanWeights','forestWeights','streamStrips','vegetationTexture'])
     assert.equal(raised.reliefGrid[key],flowing.reliefGrid[key],key);
@@ -331,15 +341,18 @@ test('live pure-relief changes retain sampled terrain, strokes and printable wat
   assert.equal(raised.provenance.verticalExaggeration,2.5);
   assert.deepEqual(raised.provenance.options.strokes,[stroke]);
   assert.deepEqual(raised.categories.map(part=>part.id),rebuilt.categories.map(part=>part.id));
-  const bytes=array=>Buffer.from(array.buffer,array.byteOffset,array.byteLength);
   for(const [index,part] of raised.categories.entries()){
     const expected=rebuilt.categories[index];
     for(const key of ['vertices','faces'])assert.equal(Buffer.compare(bytes(part[key]),bytes(expected[key])),0,part.id+' '+key);
   }
   const noStreams=updatePureRelief(raised,{streams:false});
   assert.equal(noStreams.provenance.streamCount,0);
-  assert.equal(noStreams.categories.find(part=>part.id==='inland-water'),raised.reliefVegetationContext.lakePart);
-  assert.equal(noStreams.categories.find(part=>part.id==='trees'),raised.categories.find(part=>part.id==='trees'));
+  for(const key of ['vertices','faces']){
+    assert.equal(Buffer.compare(bytes(noStreams.categories.find(part=>part.id==='inland-water')[key]),
+      bytes(raised.reliefVegetationContext.lakePart[key])),0,'unchanged lake '+key);
+    assert.equal(Buffer.compare(bytes(noStreams.categories.find(part=>part.id==='trees')[key]),
+      bytes(raised.categories.find(part=>part.id==='trees')[key])),0,'unchanged vegetation '+key);
+  }
   assert.equal(auditPart(noStreams.categories.find(part=>part.id==='water')).bbox.min[2],0);
   const pieces=splitPureRelief(raised,200);
   assert.equal(pieces.length,4);

@@ -11,7 +11,7 @@ const settings={
     {mode:'add',x:20,y:40,radius:5,gesture:1,density:.5},
     {mode:'erase',x:70,y:90,radius:8,gesture:2,density:1}
   ],
-  options:{detail:36,refineTerrain:false,streams:true,streamWidth:1.5,reliefTrails:false,reliefTrailWidth:.42,boundaryStyles:defaultBoundaryStyles(),exaggeration:1.5,roadRise:.5,railRise:1,trailWidth:1.5,
+  options:{detail:36,refineTerrain:false,streams:true,streamWidth:1.5,waterwayDetail:'all',reliefTrails:false,reliefTrailWidth:.42,boundaryStyles:defaultBoundaryStyles(),exaggeration:1.5,roadRise:.5,railRise:1,trailWidth:1.5,
     boundaryPatterns:DEFAULT_BOUNDARY_PATTERNS,boundaryWidths:DEFAULT_BOUNDARY_WIDTHS,
     estimatedTunnels:true,majorRoads:true,buildingSource:'catastre',buildingMode:'limited',maxBuildingHeight:5,
     trees:true,treeType:'mixed',brushDensity:.5,brushRadius:5,vegetationHeight:1.3,vegetationNoise:65,split:false,exportFormat:'bambu'},
@@ -31,6 +31,64 @@ const horizontalSurfaces=[
   {points:[[1.752,42.164],[1.753,42.164],[1.753,42.165]],reference:'min',offsetMM:1.25,material:'grass'}
 ];
 const objects=[{shape:'cylinder',position:[1.75,42.16],widthMM:4,depthMM:6,heightMM:8,rotation:45}];
+
+test('waterway choices and terrain refinement survive templates, backups and private-edit-free links in both modes',()=>{
+  const source=memoryStorage(),destination=memoryStorage();
+  for(const pureRelief of [false,true])for(const refineTerrain of [false,true])for(const waterwayDetail of ['all','permanent','rivers']){
+    const configuration={...settings,pureRelief,options:{...settings.options,waterwayDetail,refineTerrain},
+      fences,horizontalSurfaces,objects};
+    const saved=saveProject(source,{name:`${pureRelief}/${refineTerrain}/${waterwayDetail}`,settings:configuration},firstDate);
+    assert.deepEqual(saved.settings,configuration);
+    const url=new URL(projectLink('https://example.test/',{...configuration,mapZoom:12.75,
+      pins:[{id:1}],userRoute:{name:'Private'},trailStrokes:settings.strokes,drawnRouteStrokes:settings.strokes}));
+    assert(url.hash.slice('#maqueta=1.'.length).length<=2048);
+    const shared=readProjectLink(url.hash);
+    assert.equal(shared.pureRelief,pureRelief);
+    assert.equal(shared.options.refineTerrain,refineTerrain);
+    assert.equal(shared.options.waterwayDetail,waterwayDetail);
+    assert.deepEqual(shared.strokes,[]);
+    for(const key of ['placeName','fences','horizontalSurfaces','objects','pins','userRoute','trailStrokes','drawnRouteStrokes'])
+      assert.equal(Object.hasOwn(shared,key),false,`${key} must remain private.`);
+  }
+  assert.deepEqual(importProjectLibrary(destination,exportProjectLibrary(source)),{added:12,skipped:0});
+  assert.deepEqual(readProjects(destination),readProjects(source));
+});
+
+test('older templates, backups and links default to all waterways in both modes',()=>{
+  const {waterwayDetail,...options}=settings.options;
+  for(const pureRelief of [false,true]){
+    const legacy={...settings,pureRelief,options},storage=memoryStorage();
+    const saved=saveProject(storage,{name:'Anterior',settings:legacy},firstDate);
+    assert.equal(saved.settings.options.waterwayDetail,'all');
+    const backup=JSON.parse(exportProjectLibrary(storage));
+    delete backup.projects[0].settings.options.waterwayDetail;
+    storage.setItem(PROJECT_LIBRARY_KEY,JSON.stringify(backup));
+    assert.equal(readProjects(storage)[0].settings.options.waterwayDetail,'all');
+    const destination=memoryStorage();
+    importProjectLibrary(destination,JSON.stringify(backup));
+    assert.equal(readProjects(destination)[0].settings.options.waterwayDetail,'all');
+    const hash='#maqueta=1.'+Buffer.from(JSON.stringify({...legacy,mapZoom:12.75})).toString('base64url');
+    assert.equal(readProjectLink(hash).options.waterwayDetail,'all');
+  }
+});
+
+test('invalid waterway choices cannot replace existing templates or backups or enter shared links',()=>{
+  const storage=memoryStorage();
+  saveProject(storage,{name:'Vàlid',settings},firstDate);
+  const original=exportProjectLibrary(storage);
+  for(const pureRelief of [false,true])for(const waterwayDetail of ['seasonal','',0,true,null,undefined,[],{}]){
+    const invalid={...settings,pureRelief,options:{...settings.options,waterwayDetail}},backup=JSON.parse(original);
+    backup.projects[0].settings=invalid;
+    assert.throws(()=>saveProject(storage,{name:'Invàlid',settings:invalid}),/no és vàlida/);
+    assert.throws(()=>projectLink('https://example.test/',{...invalid,mapZoom:12.75}),/no és vàlida/);
+    if(waterwayDetail!==undefined){
+      assert.throws(()=>importProjectLibrary(storage,JSON.stringify(backup)),SyntaxError);
+      const hash='#maqueta=1.'+Buffer.from(JSON.stringify({...invalid,mapZoom:12.75})).toString('base64url');
+      assert.throws(()=>readProjectLink(hash),/no és vàlida/);
+    }
+    assert.equal(exportProjectLibrary(storage),original);
+  }
+});
 
 test('objects preserve editable geographic anchors and dimensions in local backups',()=>{
   const source=memoryStorage(),target=memoryStorage();

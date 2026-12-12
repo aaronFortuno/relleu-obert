@@ -1,7 +1,10 @@
 import {fractionalBounds,reliefBoundsClipper,sampleBounds} from './relief-bounds.js';
 import {visitReliefCell} from './relief-cells.js';
+import earcut from 'earcut';
+import {polygonOps} from './polygon-ops.js';
 
 export const RELIEF_SKIN_DEPTH=.65;
+const pc=polygonOps();
 
 // A regional overview is useful on a panorama, but its cells become patches
 // several millimetres across when used for a close-up.
@@ -239,7 +242,29 @@ export function clippedReliefCore(grid,bounds,depth){
 export function coverageSkins(grid,bounds,coastal=false){
   const {left,bottom,right,top}=sampleBounds(bounds);
   const {resolution:n,heights,diagonals,scores,lakeWeights,forestWeights,oceanWeights,seaLevelMM,centreHeights}=grid;
-  const layered=scores||lakeWeights||forestWeights;
+  const channels=grid.channelStrips??grid.streamStrips;
+  const hasChannels=channels?.some(column=>column.length);
+  const layered=scores||lakeWeights||forestWeights||hasChannels;
+  const exclusions=grid.channelExclusions??[grid.boundaryStrips,grid.routeStrips];
+  // Match the exact vector strip used by the water solid. A sampled mask could
+  // entirely miss a brook narrower than one terrain cell. Work by column, and
+  // avoid clipping any material where a drawing overlay has priority.
+  const channelColumns=hasChannels?channels.map((column,i)=>{
+    if(!column.length)return [];
+    const blocked=exclusions.flatMap(layer=>layer?.[i]?.length?[layer[i]]:[]);
+    const visible=blocked.length?pc.difference(column,...blocked):column;
+    return visible.map(polygon=>{
+      let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+      const rings=polygon.map(ring=>ring.map(([px,py])=>{
+        const x=px/grid.width*n,y=py/grid.height*(grid.rows??n);
+        left=Math.min(left,x);right=Math.max(right,x);
+        bottom=Math.min(bottom,y);top=Math.max(top,y);
+        return [x,y];
+      }));
+      return {rings,left,right,bottom,top};
+    });
+  }):null;
+  let activeChannels=[];
   const builders=!coastal||layered?Array.from({length:5},()=>skinBuilder(bounds,grid)):[];
   const sea=coastal?skinBuilder(bounds,grid,true):null;
   const core=coastal?skinBuilder(bounds,grid,true):null;
@@ -248,6 +273,36 @@ export function coverageSkins(grid,bounds,coastal=false){
     return [x,y,heights[i],scores?.[i*3]??1,scores?.[i*3+1]??0,scores?.[i*3+2]??0,lakeWeights?.[i]??-1,forestWeights?.[i]??-1,oceanWeights?.[i]??-1];
   };
   const kindAt=p=>p[3]>p[4]?(p[3]>p[5]?0:2):(p[4]>p[5]?1:2);
+  function dryPatch(kind,poly,a,b,c){
+    if(!activeChannels.length){builders[kind].patch(poly);return;}
+    let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+    for(const [x,y]of poly){left=Math.min(left,x);right=Math.max(right,x);bottom=Math.min(bottom,y);top=Math.max(top,y);}
+    const crossing=activeChannels.filter(p=>p.left<right&&p.right>left&&p.bottom<top&&p.top>bottom);
+    if(!crossing.length){builders[kind].patch(poly);return;}
+    const polygons=pc.difference([[poly.map(p=>p.slice(0,2))]],crossing.map(p=>p.rings));
+    if(!polygons.length)return;
+    const determinant=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+    const sx=((b[2]-a[2])*(c[1]-a[1])-(c[2]-a[2])*(b[1]-a[1]))/determinant;
+    const sy=((c[2]-a[2])*(b[0]-a[0])-(b[2]-a[2])*(c[0]-a[0]))/determinant;
+    for(const polygon of polygons){
+      const xy=[],holes=[];
+      for(const [index,ring]of polygon.entries()){
+        if(index)holes.push(xy.length/2);
+        for(let i=0;i<ring.length-1;i++)xy.push(ring[i][0],ring[i][1]);
+      }
+      const indices=earcut(xy,holes);
+      for(let i=0;i<indices.length;i+=3){
+        const points=indices.slice(i,i+3).map(index=>{
+          const x=xy[index*2],y=xy[index*2+1];
+          return [x,y,a[2]+sx*(x-a[0])+sy*(y-a[1])];
+        });
+        const [p,q,r]=points,area=(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+        if(Math.abs(area)<1e-12)continue;
+        if(area<0)[points[1],points[2]]=[points[2],points[1]];
+        builders[kind].patch(points);
+      }
+    }
+  }
   function triangle(a,b,c){
     let poly=[a,b,c];
     if(coastal){
@@ -269,22 +324,23 @@ export function coverageSkins(grid,bounds,coastal=false){
     }
     if(poly.some(p=>p[7]>0)){
       const forest=clip(poly,p=>p[7]);
-      if(forest.length>=3)builders[4].patch(forest);
+      if(forest.length>=3)dryPatch(4,forest,a,b,c);
       poly=clip(poly,p=>-p[7]);
       if(poly.length<3)return;
     }
     const first=kindAt(a);
     if(first===kindAt(b)&&first===kindAt(c)){
-      builders[first].patch(poly);
+      dryPatch(first,poly,a,b,c);
       return;
     }
     for(let kind=0;kind<3;kind++){
       let region=poly;
       for(let other=0;other<3&&region.length;other++)if(kind!==other)region=clip(region,p=>p[3+kind]-p[3+other]);
-      if(region.length>=3)builders[kind].patch(region);
+      if(region.length>=3)dryPatch(kind,region,a,b,c);
     }
   }
   for(let y=bottom;y<top;y++)for(let x=left;x<right;x++){
+    activeChannels=channelColumns?.[x]?.filter(p=>p.bottom<y+1&&p.top>y)??[];
     const a=point(x,y),b=point(x+1,y),c=point(x+1,y+1),d=point(x,y+1);
     const i=y*n+x;
     visitReliefCell(a,b,c,d,diagonals[i],centreHeights?.[i],triangle);

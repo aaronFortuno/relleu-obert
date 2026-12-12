@@ -81,6 +81,11 @@
       <div class="step-header"><h2 class="config-heading"><button type="button" class="section-toggle" id="step-transport" aria-expanded="false" aria-controls="panel-transport"><span aria-hidden="true">03</span><span id="transport-title" data-i18n="ui.tools.waterWays">Aigua i vies</span><i aria-hidden="true">+</i></button></h2><button type="button" class="secondary step-action" data-step-action="transport" hidden data-i18n="ui.action.buildingsNext">Edificis →</button></div>
       <div id="panel-transport" class="config-content" role="region" aria-labelledby="step-transport" hidden>
         <label class="check-row"><input id="streams" type="checkbox" checked><span data-i18n="ui.place.streams">Rius i rierols</span></label>
+        <div id="waterway-detail-settings" hidden>
+          <label for="waterway-detail" data-i18n="ui.place.waterwayDetail">Cursos visibles</label>
+          <select id="waterway-detail" aria-describedby="waterway-detail-note"><option value="all" data-i18n="ui.place.waterwayAll">Tots els cursos</option><option value="permanent" data-i18n="ui.place.waterwayPermanent">Sense intermitents</option><option value="rivers" data-i18n="ui.place.waterwayRivers">Només rius i canals</option></select>
+          <p id="waterway-detail-note" class="hint" data-i18n="ui.place.waterwayNote">La classificació depèn de la cartografia disponible.</p>
+        </div>
         <label for="stream-width" data-i18n="ui.place.streamWidth">Amplada mínima dels cursos d’aigua</label>
         <select id="stream-width"><option value="1" data-i18n="ui.place.streamWidth1">×1 · 0,45 mm</option><option value="1.5" data-i18n="ui.place.streamWidth15">×1,5 · 0,68 mm</option><option value="2" data-i18n="ui.place.streamWidth2">×2 · 0,90 mm</option><option value="3" data-i18n="ui.place.streamWidth3">×3 · 1,35 mm</option><option value="0" data-i18n="example.streamWidthSurfaces">Només superfícies cartografiades</option></select>
       <div id="relief-trail-settings" hidden>
@@ -418,7 +423,7 @@
       <path d="m27 9 7-6" stroke="var(--umbrella-accent)" stroke-width="4.5"/>
     </svg><span>ortogra<span class="umbrella-dot">.</span>fi</span>
   </a></p>
-  <div><a href="https://github.com/aaronFortuno/relleu-obert" target="_blank" rel="noreferrer" data-i18n-text="ui.footer.openSource"><svg class="repo-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1 8h4m6 0h4"/><circle cx="8" cy="8" r="3"/></svg>Codi obert</a><a href="https://github.com/aaronFortuno/relleu-obert/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT</a><button id="version-open" class="version-button" aria-label="Historial de versions" data-i18n-aria="ui.releases.title">v0.25.4</button><button data-open="about-dialog" class="v4v-button" aria-label="Sobre el projecte · V4V" data-i18n-aria="ui.footer.about"><span class="desktop-copy" data-i18n="ui.footer.aboutDesktop">♡ Sobre el projecte · V4V</span><span class="mobile-copy">V4V</span></button></div>
+  <div><a href="https://github.com/aaronFortuno/relleu-obert" target="_blank" rel="noreferrer" data-i18n-text="ui.footer.openSource"><svg class="repo-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1 8h4m6 0h4"/><circle cx="8" cy="8" r="3"/></svg>Codi obert</a><a href="https://github.com/aaronFortuno/relleu-obert/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT</a><button id="version-open" class="version-button" aria-label="Historial de versions" data-i18n-aria="ui.releases.title">v0.25.5</button><button data-open="about-dialog" class="v4v-button" aria-label="Sobre el projecte · V4V" data-i18n-aria="ui.footer.about"><span class="desktop-copy" data-i18n="ui.footer.aboutDesktop">♡ Sobre el projecte · V4V</span><span class="mobile-copy">V4V</span></button></div>
 </footer>
 
 <dialog id="projects-dialog" aria-labelledby="projects-title">

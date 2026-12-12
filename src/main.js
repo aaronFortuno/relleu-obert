@@ -310,6 +310,7 @@ function lock(value){
   $('#model-mode').disabled=updating;
   $('#streams').disabled=waterLocked;
   $('#stream-width').disabled=waterLocked||!$('#streams').checked;
+  $('#waterway-detail').disabled=waterLocked||!$('#streams').checked;
   $('#relief-trails').disabled=waterLocked||drawing;
   trailWidthControl.disabled=updating||drawing||!$('#relief-trails').checked;
   trailEraserControl.disabled=trailWidthControl.disabled;
@@ -704,9 +705,9 @@ function tiling(){
 }
 const pavementMode=new URLSearchParams(location.search).get('paviment');
 const surfaceRoads=pavementMode==='antic'?undefined:pavementMode==='rasant'?'independent':pavementMode==='regional'?'regional':'grade-first';
-function modelOptions(){const [widthMM,heightMM]=size(),pureRelief=pureSelected(),detail=Number($('#detail').value);return {pureRelief,surfaceRoads:pureRelief?undefined:surfaceRoads,streams:$('#streams').checked,streamWidth:Number($('#stream-width').value),reliefTrails:pureRelief&&$('#relief-trails').checked,reliefTrailWidth:pureRelief?reliefTrailWidth():RELIEF_TRAIL_WIDTH_MM,trailStrokes:pureRelief?trailStrokes:[],drawnRouteStrokes:pureRelief?drawnRouteStrokes:[],userRoute:pureRelief?userRoute:null,...(pureRelief?boundarySettings():{}),size:Math.max(widthMM,heightMM),widthMM,heightMM,baseThickness,exaggeration:fieldNumber('exag'),resolution:pureRelief?PURE_RELIEF_RESOLUTIONS[detail]:LANDSCAPE_RESOLUTIONS[detail],refineTerrain:!pureRelief&&$('#refine-terrain').checked,roadRise:Number($('#road-rise').value),railRise:Number($('#rail-rise').value),trailWidth:Number($('#trail-width').value),estimatedTunnels:!pureRelief&&$('#estimated-tunnels').checked,majorRoads:!pureRelief&&$('#major-profiles').checked,smoothProfiles:true,targetScale:null,selectionPose:selectedPose,buildingMode:pureRelief?'none':$('#building-mode').value,maxBuildingHeight:fieldNumber('building-height'),...vegetation()};}
+function modelOptions(){const [widthMM,heightMM]=size(),pureRelief=pureSelected(),detail=Number($('#detail').value);return {pureRelief,surfaceRoads:pureRelief?undefined:surfaceRoads,streams:$('#streams').checked,streamWidth:Number($('#stream-width').value),waterwayDetail:pureRelief?$('#waterway-detail').value:'all',reliefTrails:pureRelief&&$('#relief-trails').checked,reliefTrailWidth:pureRelief?reliefTrailWidth():RELIEF_TRAIL_WIDTH_MM,trailStrokes:pureRelief?trailStrokes:[],drawnRouteStrokes:pureRelief?drawnRouteStrokes:[],userRoute:pureRelief?userRoute:null,...(pureRelief?boundarySettings():{}),size:Math.max(widthMM,heightMM),widthMM,heightMM,baseThickness,exaggeration:fieldNumber('exag'),resolution:pureRelief?PURE_RELIEF_RESOLUTIONS[detail]:LANDSCAPE_RESOLUTIONS[detail],refineTerrain:$('#refine-terrain').checked,roadRise:Number($('#road-rise').value),railRise:Number($('#rail-rise').value),trailWidth:Number($('#trail-width').value),estimatedTunnels:!pureRelief&&$('#estimated-tunnels').checked,majorRoads:!pureRelief&&$('#major-profiles').checked,smoothProfiles:true,targetScale:null,selectionPose:selectedPose,buildingMode:pureRelief?'none':$('#building-mode').value,maxBuildingHeight:fieldNumber('building-height'),...vegetation()};}
 
-function configurationKey(o){return JSON.stringify([!!o.pureRelief,o.widthMM,o.heightMM,o.baseThickness,o.exaggeration,o.resolution,!!o.refineTerrain,o.streams,o.streamWidth,!!o.reliefTrails,o.reliefTrailWidth??RELIEF_TRAIL_WIDTH_MM,o.trailStrokes??[],o.drawnRouteStrokes??[],o.userRoute??null,boundaryKey(o),o.roadRise??0,o.railRise??0,o.trailWidth??1,o.estimatedTunnels??true,o.majorRoads??false,o.targetScale,o.selectionPose?.center,o.selectionPose?.widthM,o.selectionPose?.heightM,o.selectionPose?.rotation,o.buildingMode,o.maxBuildingHeight]);}
+function configurationKey(o){return JSON.stringify([!!o.pureRelief,o.widthMM,o.heightMM,o.baseThickness,o.exaggeration,o.resolution,!!o.refineTerrain,o.streams,o.streamWidth,o.waterwayDetail??'all',!!o.reliefTrails,o.reliefTrailWidth??RELIEF_TRAIL_WIDTH_MM,o.trailStrokes??[],o.drawnRouteStrokes??[],o.userRoute??null,boundaryKey(o),o.roadRise??0,o.railRise??0,o.trailWidth??1,o.estimatedTunnels??true,o.majorRoads??false,o.targetScale,o.selectionPose?.center,o.selectionPose?.widthM,o.selectionPose?.heightM,o.selectionPose?.rotation,o.buildingMode,o.maxBuildingHeight]);}
 function sameLoadedCrop(options,{includeMode=true}={}){
   const old=model?.provenance.options;
   if(!old||dirty||includeMode&&options.pureRelief!==!!old.pureRelief)return false;
@@ -717,10 +718,11 @@ function sameLoadedCrop(options,{includeMode=true}={}){
 }
 const sameTerrainFrame=options=>sameLoadedCrop(options)&&options.resolution===model.provenance.options.resolution&&
   !!options.refineTerrain===!!model.provenance.options.refineTerrain;
-const reliefKeys=['baseThickness','exaggeration','streams','streamWidth','reliefTrails','reliefTrailWidth','trailStrokes','drawnRouteStrokes','userRoute'];
+const reliefKeys=['baseThickness','exaggeration','streams','streamWidth','waterwayDetail','reliefTrails','reliefTrailWidth','trailStrokes','drawnRouteStrokes','userRoute'];
 function sameReliefField(key,options,old){
   if(key==='reliefTrails')return options[key]===!!old[key];
   if(key==='reliefTrailWidth')return options[key]===(old[key]??RELIEF_TRAIL_WIDTH_MM);
+  if(key==='waterwayDetail')return options[key]===(old[key]??'all');
   if(key==='userRoute')return JSON.stringify(options[key])===JSON.stringify(old[key]??null);
   if(key==='trailStrokes'||key==='drawnRouteStrokes')return sameReliefTrailStrokes(options[key],old[key]??[]);
   return options[key]===old[key];
@@ -783,6 +785,7 @@ function recoverRelief(error){
     syncExaggerationLabel();
     $('#streams').checked=streams;
     $('#stream-width').value=streamWidth;
+    $('#waterway-detail').value=model.provenance.options.waterwayDetail??'all';
     $('#relief-trails').checked=!!reliefTrails;
     trailWidthControl.value=previousTrailWidth??RELIEF_TRAIL_WIDTH_MM;
     trailStrokes=(model.provenance.options.trailStrokes??[]).slice();
@@ -1357,7 +1360,7 @@ function syncModelMode(){
   $('#print-pins-link').hidden=!pure;
   syncViewerTools();
   $('#landscape-transport-settings').hidden=pure;
-  $('#terrain-refinement-settings').hidden=pure;
+  $('#waterway-detail-settings').hidden=!pure;
   $('#relief-boundary-settings').hidden=!pure;
   $('#tree-type').hidden=$('label[for="tree-type"]').hidden=pure;
   syncModelModeCopy(panoramic,pure);
@@ -1391,6 +1394,7 @@ $('#model-mode').onchange=()=>{
   if(applyHere&&sameLoadedCrop(modelOptions(),{includeMode:false}))generate();
 };
 for(const id of ['streams','stream-width'])$('#'+id).onchange=()=>requestReliefUpdate(statusMessage('pending.streams'),true);
+$('#waterway-detail').onchange=()=>requestReliefUpdate(statusMessage('pending.streams'));
 const requestTrailUpdate=()=>requestReliefUpdate(statusMessage('pending.reliefTrails'));
 function syncRouteSettings(locked){
   $('#route-import').disabled=$('#route-remove').disabled=locked;
@@ -1501,6 +1505,7 @@ function selectCuratedExample(example,{keepLink=false}={}){
   trees.checked=example.trees??trees.defaultChecked;
   $('#detail').value=CURATED_EXAMPLE_DETAIL;
   $('#refine-terrain').checked=false;
+  $('#waterway-detail').value='all';
   const streamWidth=$('#stream-width');
   if(example.streamWidth!==undefined)streamWidth.value=example.streamWidth;
   else streamWidth.selectedIndex=Math.max(0,[...streamWidth.options].findIndex(option=>option.defaultSelected));
@@ -2646,7 +2651,7 @@ renderer.domElement.addEventListener('lostpointercapture',finishStroke);
 renderer.domElement.addEventListener('pointerleave',()=>$('#brush-cursor').hidden=true);
 const projectRestoreKey='relleu-obert.open-project';
 const projectControls={
-  detail:'detail',refineTerrain:'refine-terrain',streams:'streams',streamWidth:'stream-width',reliefTrails:'relief-trails',reliefTrailWidth:'relief-trail-width',exaggeration:'exag',
+  detail:'detail',refineTerrain:'refine-terrain',streams:'streams',streamWidth:'stream-width',waterwayDetail:'waterway-detail',reliefTrails:'relief-trails',reliefTrailWidth:'relief-trail-width',exaggeration:'exag',
   roadRise:'road-rise',railRise:'rail-rise',trailWidth:'trail-width',estimatedTunnels:'estimated-tunnels',majorRoads:'major-profiles',
   buildingSource:'building-source',buildingMode:'building-mode',maxBuildingHeight:'building-height',
   trees:'trees',treeType:'tree-type',brushDensity:'density',brushRadius:'brush-radius',
@@ -2657,7 +2662,7 @@ function captureProject({includeAnnotations=true}={}){
   for(const [key,id] of Object.entries(projectControls)){
     const control=$('#'+id);
     options[key]=control.type==='checkbox'?control.checked:
-      ['buildingSource','buildingMode','treeType'].includes(key)?control.value:Number(control.value);
+      ['buildingSource','buildingMode','treeType','waterwayDetail'].includes(key)?control.value:Number(control.value);
   }
   const settings={sizePreset:selectedSize,pose:selectedPose,pureRelief:pureSelected(),exampleId:exampleSelection?.id,
     materials:landscapeMaterials,reliefMaterials,options,print:{baseThickness,cuts:printCuts(...size())}};

@@ -2,9 +2,10 @@ import earcut from 'earcut';
 import {polygonOps} from './polygon-ops.js';
 import {fractionalBounds,sampleBounds} from './relief-bounds.js';
 import {visitReliefCell} from './relief-cells.js';
+import {RELIEF_SKIN_DEPTH} from './relief-contours.js';
 
 const pc=polygonOps();
-const STREAM_RAISE=.24,STREAM_EMBED=.12;
+const STREAM_LEVEL=-.30,OVERLAY_EMBED=.12;
 const rectangle=(x0,y0,x1,y1)=>[[[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]]]];
 
 export function reliefStreamStrips(polygons,width,height,n){
@@ -48,7 +49,7 @@ function landPolygon(polygon,weightIndex){
   return result;
 }
 
-function extrudePatch(poly,heightAt,offset,result,raise){
+function extrudePatch(poly,heightAt,offset,result,raise,bottom,minimumTop){
   const xy=[],holes=[];
   for(const [i,ring]of poly.entries()){
     if(i)holes.push(xy.length/2);
@@ -59,7 +60,7 @@ function extrudePatch(poly,heightAt,offset,result,raise){
   const {vertices,faces}=result,edges=new Map(),top=[];
   const vertex=i=>{
     const x=xy[i*2],y=xy[i*2+1],z=heightAt(x,y),index=vertices.length/3;
-    vertices.push(x-offset[0],y-offset[1],z+raise,x-offset[0],y-offset[1],z-STREAM_EMBED);
+    vertices.push(x-offset[0],y-offset[1],Math.max(minimumTop,z+raise),x-offset[0],y-offset[1],z+bottom);
     return index;
   };
   const surface=(a,b,c)=>faces.push(a,b,c,a+1,c+1,b+1);
@@ -94,9 +95,14 @@ function extrudePatch(poly,heightAt,offset,result,raise){
   for(const {u,v} of boundary)wall(indices[u],indices[v]);
 }
 
-export function reliefStreamPart(grid,bounds,strips=grid.streamStrips,raise=STREAM_RAISE,exclusions=[]){
+export function reliefStreamPart(grid,bounds,strips=grid.streamStrips,raise,exclusions=[]){
   const {resolution:n,rows=n,width,height,heights,diagonals,lakeWeights,oceanWeights,centreHeights}=grid;
   if(!strips?.length)return null;
+  // Water replaces the top skin down to its common solid substrate. Explicit
+  // raises are drawing overlays (trails/boundaries/routes), with their old bed.
+  const bottomOffset=raise===undefined?-RELIEF_SKIN_DEPTH:-OVERLAY_EMBED;
+  const minimumTop=raise===undefined?(grid.minimumSurfaceMM??-Infinity):-Infinity;
+  if(raise===undefined)raise=STREAM_LEVEL;
   const {left,bottom,right,top}=sampleBounds(bounds);
   const dy=height/rows,stride=n+1;
   const x=i=>i*width/n,y=i=>i*height/rows,offset=[x(bounds.left),y(bounds.bottom)],result={vertices:[],faces:[]};
@@ -134,7 +140,7 @@ export function reliefStreamPart(grid,bounds,strips=grid.streamStrips,raise=STRE
         const sx=((q[2]-p[2])*(r[1]-p[1])-(r[2]-p[2])*(q[1]-p[1]))/determinant;
         const sy=((r[2]-p[2])*(q[0]-p[0])-(q[2]-p[2])*(r[0]-p[0]))/determinant;
         const heightAt=(px,py)=>p[2]+sx*(px-p[0])+sy*(py-p[1]);
-        for(const patch of clipped)extrudePatch(patch,heightAt,offset,result,raise);
+        for(const patch of clipped)extrudePatch(patch,heightAt,offset,result,raise,bottomOffset,minimumTop);
       });
     }
   }

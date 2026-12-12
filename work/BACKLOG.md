@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-12** amb la v0.25.4. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-12** amb la v0.25.5. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -36,6 +36,8 @@ El Pont Vell de Besalú passa les proves locals amb els edificis ICGC, dos retal
 Al-Khazneh r1 passa els controls d’encaix locals a 1:500 i 1:1.000 i en un retall parcial. Queden la revisió al visor i el laminat del pòrtic. [Controls d’Al-Khazneh](arxiu/HISTORIAL.md#v02339--al-khazneh-al-cingle)
 
 ### RO-023 — Relleu local i fonts vectorials de més precisió
+
+La **v0.25.5** afegeix el detall extra opcional a Relleu pur, amb remostreig regular segons l’error i pressupost acotat. Stromboli passa de 147.456 a 746.496 cel·les en Equilibrat; el cost local passa de 0,44 a 5,46 s, amb errors residuals encara indicats. **Pendent:** contrast visual i laminat de l’usuari en tots dos modes. [Controls i límits de Relleu pur](RO-055-RELLEU-PUR.md#detall-opcional-i-cursos-encaixats--v0255-2026-12-12)
 
 **P1 · detall extra opcional en v0.25.4.** L’usuari confirma una millora visual clara del refinament de la v0.25.3, però el cost addicional no és necessari en molts retalls. Ràpid, Equilibrat i Alt recuperen el mostreig anterior per defecte. A Territori, «Detall extra del relleu» activa el refinament amb pressupost acotat, sense excepcions per ubicació. La tria es desa en plantilles, esborranys i enllaços; els projectes antics la tenen desactivada. Les proves locals cobreixen les cotes ordinàries, capes, talls i persistència; control visual correcte a dues mides d’escriptori. **Següent pas:** comparar Stromboli amb i sense la casella al laminador. [Activació i límits](RELLEU-ROCOS.md#activació-opcional--v0254-2026-12-12) · [Mesures](RELLEU-ROCOS.md#refinament-general-integrat--v0253)
 
@@ -140,6 +142,8 @@ La icona de les fitxes públiques copia l’enllaç directament i mostra una con
 **P2.** Exportar i recuperar en un altre navegador un projecte girat, amb traços i materials, en tots dos modes. El JSON conserva la configuració i permet regenerar la maqueta. [Format i validació](arxiu/HISTORIAL.md#v0237--còpia-del-catàleg-local)
 
 ### RO-055 — Mode de relleu pur
+
+La **v0.25.5** incorpora selecció de cursos d’aigua i canals superficials encaixats, amb llit sòlid. Es conserven les elevacions en modificar aquesta capa, els llacs plans i el mar fins a la base. Controls locals de malla, talls, desament i retalls reals correctes; falta validar al visor i al laminador. [Controls de detall i aigua](RO-055-RELLEU-PUR.md#detall-opcional-i-cursos-encaixats--v0255-2026-12-12)
 
 **P2.** Laminar els talls adjacents dels Rasos–Gallina Pelada i un panoràmic amb menys de sis filaments. Comprovar la continuïtat de les vores, el mar fins a la base i la visibilitat de la vegetació i els cursos d’aigua. Queda trobar una font de cobertes que ampliï el sòl nu i la neu a altres serralades. [Mesures i fonts](RO-055-RELLEU-PUR.md)
 

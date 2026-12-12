@@ -1,5 +1,41 @@
 # RO-055 · Pilot de Relleu pur
 
+## Detall opcional i cursos encaixats · v0.25.5 (2026-12-12)
+
+A Territori, «Detall extra del relleu» també funciona en Relleu pur. Queda desactivat per defecte i conserva el mostreig anterior quan no es demana. En activar-lo, es comproven centres i mitjos de vora contra les dues diagonals possibles de la malla, amb toleràncies impreses de 0,25 / 0,14 / 0,08 mm segons el nivell de detall. Si cal, s’amplia la graella regular i es tornen a llegir les cotes de la font. No es subdivideixen només els plans antics.
+
+El motor pur necessita una graella regular per compartir aigua, materials, vegetació i talls. El refinament fa com a màxim dues ampliacions d’aproximadament ×1,5 per eix, amb un límit de 786.432 cel·les, i conserva l’alineació dels talls que ja estaven alineats. Una graella inicial més gran es conserva sense ampliar-la. Els centres locals existents del 8 % continuen aplicant-se després. `terrainSampling` registra el resultat i l’exageració a la qual s’ha mesurat l’error; una modificació vertical posterior reescala el camp conservat. La tolerància és un criteri de mostreig, no una garantia contínua de precisió ni un augment de resolució de les dades font.
+
+A Aigua i senders, el selector **Cursos visibles** conserva «Tots els cursos» per defecte. «Sense intermitents» exclou només atributs explícits d’intermitència; el valor desconegut es conserva. «Només rius i canals» utilitza la classe de la cartografia i conserva les superfícies d’aigua sense classe coneguda. No s’infereix el cabal, la importància ni la permanència pel nom. La Riera de Rajadell està classificada com a `stream`: es conserva amb «Tots» i «Sense intermitents», però no es promou a `river`. Els cursos petits poden faltar a les fonts de retalls amplis, independentment del selector.
+
+El sostre de l’aigua corrent passa de terreny +0,24 mm a **terreny −0,30 mm**, sense baixar de la cota mínima configurada per a la peça. El seu fons queda a terreny −0,65 mm. La pell de terra, roca, neu o bosc es retalla amb la mateixa franja vectorial exacta, incloent cursos més estrets que una cel·la. El nucli sòlid continua sota el llit. No hi ha una cinta superposada ni volums d’aigua fins al fons del model. Els llacs mantenen la seva cota plana i el mar arriba a la base. Els realços de senders, fronteres i rutes es conserven.
+
+Canviar amplada, visibilitat o selecció de cursos reconstrueix les pells que han de deixar pas al canal i actualitza la màscara de vegetació. **Es conserven les mateixes altituds i metres de la font**, sense peticions noves de terreny. Si una ruta o frontera passa sobre un canal, es conserva la seva prioritat i s’actualitza la pell corresponent. Les dues opcions es desen en plantilles, còpies, esborranys i enllaços; una configuració antiga recupera tots els cursos i detall extra apagat.
+
+Controls locals a 20 × 20 cm, exageració ×1, detall Equilibrat, sense textura vegetal:
+
+| Retall real | Mostreig | Cel·les | Triangles totals | Construcció | Canvi a «Sense intermitents» |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Rajadell · MET5 · 1:10.000 | Ordinari | 147.456 | 1.069.336 | 2,88 s | 2,01 s |
+| Stromboli · Mapterhorn · 1:30.000 | Ordinari | 147.456 | 611.644 | 0,44 s | 0,17 s |
+| Stromboli · mateixa font i opcions | Extra | 746.496 | 3.027.868 | 5,46 s | 2,15 s |
+
+Són passades úniques, sense xarxa inclosa en la construcció ni exportació STL/3MF. Els triangles inclouen el mar pla; el pressupost de cel·les no limita la memòria total de totes les capes. A Stromboli, l’error màxim comprovat del camp passa de 0,702 a 0,473 mm, amb 107 cel·les encara sobre la tolerància: el límit queda indicat i no es dona per resolt el màxim. Aquesta font del retall no ha retornat cobertura de bosc ni cursos d’aigua, i el motor n’ha conservat els avisos. Rajadell retorna 47 fragments `stream`, 14 traçats visibles després de retall i exclusió de cursos soterrats; els 14 es conserven en treure els intermitents d’aquest retall.
+
+112 proves pertinents passen, incloent error a punts independents, canals estrets amb bosc i sense, forats interiors de la pell, talls fraccionals, llacs/mars, canvis de selecció amb elevacions reutilitzades i persistència en tots dos modes. Revisió visual a 1.280 × 720 i 1.440 × 900: controls accessibles, estats desactivats i recuperació real d’un esborrany amb filtre i detall extra. Queden la revisió de l’usuari al visor i el laminat.
+
+Reproducció, un model cada vegada i sense fitxers d’impressió:
+
+```powershell
+node --max-old-space-size=256 scripts/check-pure-hydrology.mjs rajadell base
+node --max-old-space-size=256 scripts/check-pure-hydrology.mjs stromboli base
+node --max-old-space-size=256 scripts/check-pure-hydrology.mjs stromboli extra
+```
+
+Les mesures es desen a `output/pure-hydrology/`.
+
+## Motor de partida
+
 A Territori, el mode Relleu pur permet treballar d’1:100 a 1:500.000 en formats quadrats i rectangulars. El format panoràmic admet d’1:50.000 a 1:500.000. El navegador pot sol·licitar fins a 96 tessel·les d’elevació en retalls petits i fins a 144 en retalls amplis, amb un pressupost de 32 MiB per a les mostres que conserva. En retalls amplis s’ajusta el detall de les fonts a l’extensió. Relleu pur omet les consultes de vies i edificis. El mode complet conserva els seus límits.
 
 Des de la v0.23.52, el retall proper es conserva quan es canvia a Relleu pur. Els formats rectangulars reparteixen les mostres de forma més uniforme en totes dues direccions. Les cel·les seques que perden més detall amb una sola diagonal poden conservar la cota del seu centre, amb un màxim del 8 % de cel·les refinades i sense moure’n les vores.

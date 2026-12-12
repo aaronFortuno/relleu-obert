@@ -2,7 +2,7 @@ import {makeProjection} from './model-projection.js';
 export {makeProjection} from './model-projection.js';
 import {printableReliefCoverage,sampleCoverage} from './relief-contours.js';
 import {levelReliefLakes} from './relief-lakes.js';
-import {reliefDiagonals,reliefParts,reliefGridSize,reliefTreesPart,previewReliefPieces,assemblePanoramicRelief,reliefInlandWater,assembleReliefTrails,assembleReliefBoundaries,assembleUserRoute,PURE_RELIEF_RESOLUTIONS} from './pure-relief-mesh.js';
+import {reliefDiagonals,reliefParts,reliefTreesPart,previewReliefPieces,assemblePanoramicRelief,reliefInlandWater,assembleReliefTrails,assembleReliefBoundaries,assembleUserRoute,PURE_RELIEF_RESOLUTIONS} from './pure-relief-mesh.js';
 import {selectReliefCentres} from './relief-cells.js';
 import {normalizeUserRoute,prepareUserRouteStrips,USER_ROUTE_WIDTH_MM} from './relief-user-route.js';
 import {reliefStreamStrips} from './relief-streams.js';
@@ -17,6 +17,8 @@ import {polygonOps} from './polygon-ops.js';
 import earcut from 'earcut';
 import {sampleHeight,prepareElevationTiles,createTerrainField,createElevationSampler,focusedTerrainGrid} from './elevation.js';
 import {refineTerrainGrid} from './terrain-refinement.js';
+import {refinePureReliefGrid} from './pure-relief-refinement.js';
+import {validWaterwayDetail,filterWaterwayLines,filterWaterwayAreas} from './relief-waterway-options.js';
 import {CATEGORIES,groupMaterials} from './materials.js';
 import {polygonTester} from './polygon-index.js';
 import {lineBuffer} from './roads.js';
@@ -839,11 +841,9 @@ function buildPureRelief(data,options,progress,preview,api){
       (panoramic?!validPieceDimensions(width,height):Math.max(width,height)>MAX_MODEL_SIDE_MM)||exaggeration<1||exaggeration>5||
       !Number.isInteger(resolution)||resolution<2||resolution>PURE_RELIEF_RESOLUTIONS[56]||1000/scale<minimum-.1||1000/scale>maximum+1)
     throw Error(panoramic?'El format panoràmic admet escales d’1:50.000 a 1:500.000 i fins a 100 × 20 cm.':'El mode Relleu pur admet escales d’1:100 a 1:500.000.');
-  const {columns,rows}=reliefGridSize(width,height,resolution,panoramic),stride=columns+1;
   preview?.stage('terrain','Revisant les mostres d’altitud…');
   const prepared=data.terrainRaster?{diagnostics:{invalid:0,spikes:0,repaired:0,source:data.meta.terrain?.provider}}:prepareElevationTiles(data.dem);
   const landformSurfaces=prepareCatalogueLandforms(data.singularModels,proj);
-  const landforms=landformSurfaces.filter(patch=>resolvableLandform(patch,Math.max(width/columns,height/rows)/scale));
   // A void may be too small for the current grid, but its surveyed surface
   // still contributes wherever there are elevation samples.
   const sample=catalogueTerrain(data.terrainRaster?localRasterSampler(data.terrainRaster):createElevationSampler(prepared.tiles),landformSurfaces);
@@ -854,6 +854,15 @@ function buildPureRelief(data,options,progress,preview,api){
     try{oceanPolygons=mergeLayer(oceanPolygons.map(polygon=>[polygon]));}
     catch{/* Preserve the available footprints if a fragment prevents the union. */}
   }
+  const containsOcean=options.refineTerrain===true&&oceanPolygons.length?polygonTester(oceanPolygons):null;
+  const {columns,rows,sampling}=refinePureReliefGrid({width,height,resolution,panoramic,
+    enabled:options.refineTerrain===true,zScale:scale*exaggeration,at:(x,y)=>{
+      if(containsOcean?.([x,y]))return 0;
+      const z=sample(...unproject([x,y]));
+      return containsOcean?Math.max(0,z):z;
+    }});
+  const stride=columns+1;
+  const landforms=landformSurfaces.filter(patch=>resolvableLandform(patch,Math.max(width/columns,height/rows)/scale));
   const ocean=sampleReliefMask(oceanPolygons,width,height,columns,rows);
   const oceanWeights=ocean?.cells?ocean.weights:null;
   progress('Calculant el camp d’altures…');
@@ -915,10 +924,10 @@ function buildPureRelief(data,options,progress,preview,api){
       else if(centre[2]>centre[0])cells[1]++;
     }
   }
-  const waterAreas=(data.waterAreas||[]).map(feature=>geoPolys(feature,project));
   const shoreAndLakes=[...oceanPolygons,...(data.lakes||[]).flatMap(feature=>geoPolys(feature,project))];
-  const streams=options.streams!==false,streamWidth=options.streamWidth??1;
-  const context=prepareReliefWaterways({scale,metres,project,waterways:data.waterways||[],waterAreas,shoreAndLakes},reliefGrid,streamWidth);
+  const streams=options.streams!==false,streamWidth=options.streamWidth??1,waterwayDetail=options.waterwayDetail??'all';
+  const context=prepareReliefWaterways({scale,metres,project,waterways:data.waterways||[],
+    waterAreaFeatures:data.waterAreas||[],shoreAndLakes},reliefGrid,streamWidth,waterwayDetail);
   const water=reliefHydrology(reliefGrid,context,streams,progress);
   const reliefTrails=options.reliefTrails===true;
   const {reliefTrailWidth=RELIEF_TRAIL_WIDTH_MM,trailStrokes=[],drawnRouteStrokes=[]}=options;
@@ -940,8 +949,8 @@ function buildPureRelief(data,options,progress,preview,api){
     forestWeights:forest?.cells?forest.weights:null,streamStrips:water.streamStrips,trailStrips:trailData?.strips,
     boundaryStrips:boundaryData.strips,routeStrips});
   const verticalReference=verticalDatum(originMeters,baseThickness,!!oceanWeights);
-  const provenance={...data.meta,options:{...options,pureRelief:true,exaggeration,streams,streamWidth,reliefTrails,reliefTrailWidth,trailStrokes,drawnRouteStrokes,userRoute,trees:options.trees!==false},verticalExaggeration:exaggeration,verticalReference,
-    units:'millimeters',reliefSampling:{columns,rows,stepMM:[width/columns,height/rows],refinedCells:refined.count},
+  const provenance={...data.meta,options:{...options,pureRelief:true,exaggeration,streams,streamWidth,waterwayDetail,reliefTrails,reliefTrailWidth,trailStrokes,drawnRouteStrokes,userRoute,trees:options.trees!==false},verticalExaggeration:exaggeration,verticalReference,
+    units:'millimeters',terrainSampling:{...sampling,evaluatedExaggeration:exaggeration},reliefSampling:{columns,rows,stepMM:[width/columns,height/rows],refinedCells:refined.count},
     coverageCells:{bare:cells[0],snow:cells[1],total:columns*rows},lakeCount:lakes?.count??0,
     streamCount:water.streamCount,flowingWaterAreaCount:water.flowingWaterAreaCount,trailCount:trailData?.count??0,
     boundaries:boundaryData.counts,administrativeSource:data.boundaryLayer?.metadata,forestSamples:forest?.cells??0,
@@ -958,14 +967,17 @@ function scaleReliefGrid(grid,metres,scale,exaggeration,baseThickness){
   const height=z=>baseThickness+(z-originMeters)*scale*exaggeration;
   const heights=metres.map(height),centreHeights=centreMetres?.map(height);
   const seaLevelMM=oceanWeights?baseThickness:null;
-  return {...grid,heights,centreHeights,seaLevelMM,exaggeration};
+  return {...grid,heights,centreHeights,seaLevelMM,minimumSurfaceMM:baseThickness,exaggeration};
 }
 
-function prepareReliefWaterways(context,{width,height},streamWidth){
-  const {scale,project,waterways,waterAreas,shoreAndLakes}=context;
-  const paths=waterwayPolygons(waterways,project,{width,height,scale,multiplier:streamWidth});
+function prepareReliefWaterways(context,{width,height},streamWidth,waterwayDetail=context.waterwayDetail??'all'){
+  if(!validWaterwayDetail(waterwayDetail))throw Error('Els ajustos de relleu queden fora del rang admès.');
+  const {scale,project,waterways,shoreAndLakes}=context;
+  const waterAreas=context.waterAreaFeatures?
+    filterWaterwayAreas(context.waterAreaFeatures,waterwayDetail).map(feature=>geoPolys(feature,project)):context.waterAreas||[];
+  const paths=waterwayPolygons(filterWaterwayLines(waterways,waterwayDetail),project,{width,height,scale,multiplier:streamWidth});
   const waterPolygons=[...shoreAndLakes,...paths.flat(),...waterAreas.flat()];
-  return {...context,paths,waterPolygons,waterMask:undefined};
+  return {...context,waterAreas,waterwayDetail,paths,waterPolygons,waterMask:undefined};
 }
 
 function reliefHydrology({width,height,resolution},{paths,waterAreas},streams,progress){
@@ -1044,7 +1056,9 @@ function reliefBoundaryGeometry(layer,{boundaryStyles:styles,boundaryWidths},pro
 
 function renderPureRelief(model,context,progress,preview,texture){
   const {width,height,reliefGrid}=model;
-  const bareGrid={...reliefGrid,streamStrips:null,trailStrips:null,boundaryStrips:null,routeStrips:null,vegetationTexture:null};
+  const bareGrid={...reliefGrid,channelStrips:reliefGrid.streamStrips,
+    channelExclusions:[reliefGrid.boundaryStrips,reliefGrid.routeStrips],
+    streamStrips:null,trailStrips:null,boundaryStrips:null,routeStrips:null,vegetationTexture:null};
   const panoramic=isPanoramicSize(width,height);
   progress('Construint el sòlid del relleu…');
   const ground=panoramic?assemblePanoramicRelief(bareGrid,(completed,total)=>{
@@ -1083,6 +1097,7 @@ export function updatePureRelief(previous,changes={},progress=()=>{},boundaryLay
   if(!context)throw Error('Cal generar primer el relleu.');
   const before=previous.provenance.options;
   const {exaggeration=before.exaggeration,streams=before.streams,streamWidth=before.streamWidth,
+    waterwayDetail=before.waterwayDetail??'all',
     reliefTrails=before.reliefTrails,reliefTrailWidth=before.reliefTrailWidth??RELIEF_TRAIL_WIDTH_MM,
     trailStrokes=before.trailStrokes??[],drawnRouteStrokes=before.drawnRouteStrokes??[],userRoute=before.userRoute??null}=changes;
   validateReliefTrailOptions(reliefTrailWidth,trailStrokes);
@@ -1090,16 +1105,17 @@ export function updatePureRelief(previous,changes={},progress=()=>{},boundaryLay
   const trailChange=reliefTrails!==before.reliefTrails||reliefTrailWidth!==(before.reliefTrailWidth??RELIEF_TRAIL_WIDTH_MM)||
     !sameReliefTrailStrokes(trailStrokes,before.trailStrokes??[]);
   const baseThickness=modelBaseThickness(changes.baseThickness===undefined?before.baseThickness:changes.baseThickness);
-  if(!Number.isFinite(exaggeration)||exaggeration<1||exaggeration>5||typeof streams!=='boolean'||
+  if(!Number.isFinite(exaggeration)||exaggeration<1||exaggeration>5||typeof streams!=='boolean'||!validWaterwayDetail(waterwayDetail)||
       (streamWidth!==0&&(!Number.isFinite(streamWidth)||streamWidth<1||streamWidth>3)))throw Error('Els ajustos de relleu queden fora del rang admès.');
-  const vertical=exaggeration!==before.exaggeration||baseThickness!==before.baseThickness,wide=streamWidth!==before.streamWidth;
+  const vertical=exaggeration!==before.exaggeration||baseThickness!==before.baseThickness,
+    wide=streamWidth!==before.streamWidth||waterwayDetail!==(before.waterwayDetail??'all');
   const boundaryChange=boundaryLayer!==undefined;
   const gpxChange=JSON.stringify(userRoute)!==JSON.stringify(before.userRoute??null);
   const drawnRouteChange=!sameReliefTrailStrokes(drawnRouteStrokes,before.drawnRouteStrokes??[]);
   const routeChange=gpxChange||drawnRouteChange;
   if(!vertical&&!wide&&streams===before.streams&&!trailChange&&!boundaryChange&&!routeChange)return previous;
   const grid=previous.reliefGrid;
-  let nextContext=wide?prepareReliefWaterways(context,grid,streamWidth):context;
+  let nextContext=wide?prepareReliefWaterways(context,grid,streamWidth,waterwayDetail):context;
   if(trailChange)nextContext={...nextContext,trailData:reliefTrails?
     reliefTrailLayer(context.trails,context.project,grid,reliefTrailWidth,trailStrokes,progress,context.trailData):null};
   if(boundaryChange)nextContext={...nextContext,boundaryData:reliefBoundaryGeometry(boundaryLayer,changes,context.project,grid,progress)};
@@ -1114,15 +1130,16 @@ export function updatePureRelief(previous,changes={},progress=()=>{},boundaryLay
   if(boundaryChange)reliefGrid.boundaryStrips=nextContext.boundaryData.strips;
   if(routeChange)reliefGrid.routeStrips=mergeRouteStrips(nextContext.gpxStrips,nextContext.drawnRouteStrips);
   const boundaryOptions=boundaryChange?{boundaryStyles:changes.boundaryStyles,boundaryPatterns:changes.boundaryPatterns,boundaryWidths:changes.boundaryWidths}:{};
-  const provenance={...previous.provenance,options:{...before,...boundaryOptions,exaggeration,streams,streamWidth,reliefTrails,reliefTrailWidth,trailStrokes,drawnRouteStrokes,userRoute:route,baseThickness},verticalExaggeration:exaggeration,
+  const provenance={...previous.provenance,options:{...before,...boundaryOptions,exaggeration,streams,streamWidth,waterwayDetail,reliefTrails,reliefTrailWidth,trailStrokes,drawnRouteStrokes,userRoute:route,baseThickness},verticalExaggeration:exaggeration,
     verticalReference:verticalDatum(reliefGrid.originMeters,baseThickness,!!reliefGrid.oceanWeights),
     streamCount:water?.streamCount??previous.provenance.streamCount,trailCount:nextContext.trailData?.count??0,
     flowingWaterAreaCount:water?.flowingWaterAreaCount??previous.provenance.flowingWaterAreaCount,
     userRouteInCrop:route?nextContext.gpxStrips.length>0:null,
     ...(boundaryChange?{boundaries:nextContext.boundaryData.counts,administrativeSource:boundaryLayer.metadata}:{})};
   const next={...previous,reliefGrid,provenance};
-  const refreshTrees=wide||trailChange||boundaryChange||routeChange;
-  if(vertical)return renderPureRelief(next,nextContext,progress,undefined,refreshTrees?undefined:grid.vegetationTexture);
+  const refreshTrees=!!water||wide||trailChange||boundaryChange||routeChange;
+  if(vertical||water||(boundaryChange||routeChange)&&grid.streamStrips?.length)
+    return renderPureRelief(next,nextContext,progress,undefined,refreshTrees?undefined:grid.vegetationTexture);
   const panoramic=isPanoramicSize(grid.width,grid.height),layers=new Map();
   if(water||boundaryChange||routeChange)layers.set('inland-water',reliefInlandWater(reliefGrid,context.lakePart,panoramic));
   if(trailChange||(water||boundaryChange||routeChange)&&reliefTrails)layers.set('trails',assembleReliefTrails(reliefGrid,panoramic));

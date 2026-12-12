@@ -1,5 +1,11 @@
 # Canvis
 
+## v0.25.5 — 2026-12-12
+
+- «Detall extra del relleu» també disponible en Relleu pur, desactivat per defecte. Mesura l’error respecte de la font i, quan cal, torna a mostrejar una malla més fina, amb un màxim de 786.432 cel·les i coherència entre materials i talls.
+- Nou selector «Cursos visibles» en Relleu pur: tots, sense els que consten com a intermitents, o només rius i canals segons la cartografia. S’aplica amb les altituds carregades i es conserva en plantilles, esborranys i enllaços compartits.
+- Els cursos d’aigua de Relleu pur s’encaixen en una franja superficial del terreny, en lloc de quedar elevats. Es conserva un llit sòlid, els llacs plans, el mar fins a la base i els realços de senders, rutes i fronteres.
+
 ## v0.25.4 — 2026-12-12
 
 - El refinament de la malla de Model complet passa a ser una opció explícita, «Detall extra del relleu», desactivada per defecte a Territori. Ràpid, Equilibrat i Alt tornen al mostreig més lleuger anterior a la v0.25.3. L’opció conserva el refinament per error i els pressupostos de cada nivell quan cal més definició.
