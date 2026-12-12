@@ -34,6 +34,8 @@ export default {
   "ui.place.detailFast": ["Ràpid","Rápido","Rápido","Azkarra","Fast"],
   "ui.place.detailBalanced": ["Equilibrat","Equilibrado","Equilibrado","Orekatua","Balanced"],
   "ui.place.detailHigh": ["Alt","Alto","Alto","Handia","High"],
+  "ui.place.refineTerrain": ["Detall extra del relleu","Detalle extra del relieve","Detalle extra do relevo","Erliebearen xehetasun gehigarria","Extra terrain detail"],
+  "ui.place.refineTerrainNote": ["Suavitza les facetes del relleu. Augmenta el temps de càlcul i el pes del model.","Suaviza las facetas del relieve. Aumenta el tiempo de cálculo y el tamaño del modelo.","Suaviza as facetas do relevo. Aumenta o tempo de cálculo e o tamaño do modelo.","Erliebearen fazetak leuntzen ditu. Kalkulu-denbora eta ereduaren tamaina handitzen ditu.","Reduces visible terrain facets. Increases processing time and model size."],
   "ui.place.streams": ["Rius i rierols","Ríos y arroyos","Ríos e regatos","Ibaiak eta errekak","Rivers and streams"],
   "ui.place.reliefTrails": ["Senders cartografiats","Senderos cartografiados","Sendeiros cartografados","Mapako bidezidorrak","Mapped trails"],
   "ui.place.boundaries": ["Fronteres i límits","Fronteras y límites","Fronteiras e límites","Mugak","Boundaries"],

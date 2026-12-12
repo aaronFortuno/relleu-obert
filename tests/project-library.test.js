@@ -11,7 +11,7 @@ const settings={
     {mode:'add',x:20,y:40,radius:5,gesture:1,density:.5},
     {mode:'erase',x:70,y:90,radius:8,gesture:2,density:1}
   ],
-  options:{detail:36,streams:true,streamWidth:1.5,reliefTrails:false,reliefTrailWidth:.42,boundaryStyles:defaultBoundaryStyles(),exaggeration:1.5,roadRise:.5,railRise:1,trailWidth:1.5,
+  options:{detail:36,refineTerrain:false,streams:true,streamWidth:1.5,reliefTrails:false,reliefTrailWidth:.42,boundaryStyles:defaultBoundaryStyles(),exaggeration:1.5,roadRise:.5,railRise:1,trailWidth:1.5,
     boundaryPatterns:DEFAULT_BOUNDARY_PATTERNS,boundaryWidths:DEFAULT_BOUNDARY_WIDTHS,
     estimatedTunnels:true,majorRoads:true,buildingSource:'catastre',buildingMode:'limited',maxBuildingHeight:5,
     trees:true,treeType:'mixed',brushDensity:.5,brushRadius:5,vegetationHeight:1.3,vegetationNoise:65,split:false,exportFormat:'bambu'},
@@ -84,6 +84,57 @@ test('unknown, oversized and malformed links fail before settings are used',()=>
   }
   assert.throws(()=>projectLink('https://example.test/',{...settings,mapZoom:19}));
   assert.throws(()=>projectLink('https://example.test/',{...settings,mapZoom:15,pose:{...settings.pose,rotation:900}}));
+});
+
+test('extra terrain detail round-trips in public links without including private edits',()=>{
+  for(const refineTerrain of [true,false]){
+    const configuration={...settings,mapZoom:12.75,options:{...settings.options,refineTerrain},
+      fences,horizontalSurfaces,objects};
+    const url=new URL(projectLink('https://example.test/',configuration));
+    assert(url.hash.slice('#maqueta=1.'.length).length<=2048);
+    const decoded=readProjectLink(url.hash);
+    assert.equal(decoded.options.refineTerrain,refineTerrain);
+    for(const key of ['placeName','fences','horizontalSurfaces','objects','pins','userRoute','trailStrokes','drawnRouteStrokes'])
+      assert.equal(Object.hasOwn(decoded,key),false,`${key} must remain private.`);
+    assert.deepEqual(decoded.strokes,[]);
+  }
+  const legacy={...settings,mapZoom:12.75,options:{...settings.options},strokes:[]};
+  delete legacy.options.refineTerrain;
+  const hash='#maqueta=1.'+Buffer.from(JSON.stringify(legacy)).toString('base64url');
+  assert.equal(readProjectLink(hash).options.refineTerrain,false);
+  for(const refineTerrain of [0,1,'true',null,undefined]){
+    const invalid={...legacy,options:{...legacy.options,refineTerrain}};
+    assert.throws(()=>projectLink('https://example.test/',invalid),/no és vàlida/);
+    // An undefined own property is invalid before JSON; JSON omits it and is
+    // indistinguishable from an older link, so only serialized values apply.
+    if(refineTerrain!==undefined)
+      assert.throws(()=>readProjectLink('#maqueta=1.'+Buffer.from(JSON.stringify(invalid)).toString('base64url')),/no és vàlida/);
+  }
+});
+
+test('extra terrain detail persists in templates and catalog backups, defaulting off for older projects',()=>{
+  const source=memoryStorage(),destination=memoryStorage();
+  for(const refineTerrain of [true,false])
+    saveProject(source,{name:`Refinament ${refineTerrain}`,settings:{...settings,options:{...settings.options,refineTerrain}}},firstDate);
+  const backup=exportProjectLibrary(source);
+  assert.deepEqual(importProjectLibrary(destination,backup),{added:2,skipped:0});
+  assert.deepEqual(readProjects(destination).map(project=>project.settings.options.refineTerrain),[false,true]);
+  const legacy=JSON.parse(backup);
+  for(const project of legacy.projects)delete project.settings.options.refineTerrain;
+  const older=memoryStorage();
+  assert.deepEqual(importProjectLibrary(older,JSON.stringify(legacy)),{added:2,skipped:0});
+  assert(readProjects(older).every(project=>project.settings.options.refineTerrain===false));
+  older.setItem(PROJECT_LIBRARY_KEY,JSON.stringify(legacy));
+  assert(readProjects(older).every(project=>project.settings.options.refineTerrain===false));
+  const {refineTerrain,...oldOptions}=settings.options;
+  assert.equal(saveProject(older,{name:'Plantilla antiga',settings:{...settings,options:oldOptions}},firstDate).settings.options.refineTerrain,false);
+  for(const refineTerrain of [0,1,'true',null,undefined]){
+    const invalid={...settings,options:{...settings.options,refineTerrain}},damaged=JSON.parse(backup);
+    damaged.projects[0].settings=invalid;
+    assert.throws(()=>saveProject(source,{name:'Invàlid',settings:invalid}),/no és vàlida/);
+    if(refineTerrain!==undefined)assert.throws(()=>importProjectLibrary(source,JSON.stringify(damaged)),SyntaxError);
+    assert.equal(exportProjectLibrary(source),backup);
+  }
 });
 
 test('save and read preserve the settings with detached copies',()=>{

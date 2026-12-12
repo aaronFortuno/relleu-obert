@@ -5,6 +5,8 @@ import {buildModel,updateBuildings,updateTransport,updateVegetation} from '../sr
 import {splitModel} from '../src/mesh-tiles.js';
 import {tilePlan} from '../src/selection.js';
 import {auditPart,signedVolume} from '../src/solid-audit.js';
+import {createTerrainField} from '../src/elevation.js';
+import {localRasterSampler} from '../src/local-raster.js';
 
 const extent=.001,size=60,side=17;
 const geographic=ring=>ring.map(([x,y])=>[x/size*extent,y/size*extent]);
@@ -21,7 +23,7 @@ const fixture={
     polygon('house',[[18,24],[28,24],[28,34],[18,34],[18,24]],{sourceLayer:'building',render_height:9})
   ]
 };
-const options={size,widthMM:size,heightMM:size,resolution:36,exaggeration:1.5,
+const options={size,widthMM:size,heightMM:size,resolution:36,refineTerrain:true,exaggeration:1.5,
   trees:false,estimatedTunnels:false,buildingMode:'limited',maxBuildingHeight:5};
 let cached;
 const model=()=>cached??=buildModel(fixture,options);
@@ -46,6 +48,27 @@ function topAt(part,x,y){
   }
   return height;
 }
+
+test('ordinary detail levels keep the original regular field unless extra terrain detail is requested',()=>{
+  for(const resolution of [36,64,96]){
+    const ordinary=buildModel({...fixture,features:[]},{...options,resolution,refineTerrain:false});
+    const {terrain,ground,scale}=ordinary.context,{proj}=terrain;
+    assert.equal(terrain.terrainGrid,undefined);
+    assert.equal(ordinary.provenance.terrainSampling.strategy,'regular-grid');
+    assert.equal(ordinary.provenance.terrainSampling.requested,false);
+    assert.equal(ordinary.provenance.terrainSampling.refined,false);
+    assert.equal(ordinary.provenance.terrainSampling.cells,resolution**2);
+    const source=localRasterSampler(fixture.localDEM);
+    const original=createTerrainField({width:size,height:size,resolution,
+      at:(x,y)=>source(...proj.unproject([x,y]))});
+    const origin=Math.min(...original.values);
+    for(const [x,y] of [[2.3,4.7],[13.2,49.8],[29.1,31.9],[57.4,55.6]])
+      near(ground(x,y),5+(original.sample(x,y)-origin)*scale*options.exaggeration,'ordinary source field',1e-8);
+  }
+  const legacy=buildModel({...fixture,features:[]},{...options,refineTerrain:undefined});
+  assert.equal(legacy.provenance.terrainSampling.requested,false,'Older engine callers must retain the lightweight default.');
+  assert.equal(legacy.provenance.terrainSampling.cells,36**2);
+});
 
 test('a complete model shares its refined terrain planes with forest and building layers and preserves them during edits',()=>{
   const initial=model(),{ground,terrain}=initial.context,{terrainGrid:grid,sampling}=terrain;

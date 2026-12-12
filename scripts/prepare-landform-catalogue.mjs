@@ -68,7 +68,8 @@ console.log(id,'fonts',data.meta.terrain?.provider,'mar',data.oceans?.length,'ai
 if(stage==='fonts')process.exit(0);
 
 const options={pureRelief,selectionPose:pose,targetScale:scale,widthMM,heightMM,size:Math.max(widthMM,heightMM),
-  resolution:panoramic?240:192,exaggeration:1.5,baseThickness:5,streams:true,streamWidth:1,trees:false};
+  resolution:panoramic?240:192,exaggeration:1.5,baseThickness:5,streams:true,streamWidth:1,trees:false,
+  refineTerrain:!pureRelief&&process.argv.includes('--refine')};
 const resolutions=pureRelief?PURE_RELIEF_RESOLUTIONS:{24:36,36:64,56:96};
 if(published)Object.assign(options,{resolution:resolutions[CURATED_EXAMPLE_DETAIL],
   exaggeration:example.exaggeration??1.5,streamWidth:example.streamWidth??1,trees:example.trees??true,

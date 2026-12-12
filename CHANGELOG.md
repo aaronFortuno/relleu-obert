@@ -1,5 +1,10 @@
 # Canvis
 
+## v0.25.4 — 2026-12-12
+
+- El refinament de la malla de Model complet passa a ser una opció explícita, «Detall extra del relleu», desactivada per defecte a Territori. Ràpid, Equilibrat i Alt tornen al mostreig més lleuger anterior a la v0.25.3. L’opció conserva el refinament per error i els pressupostos de cada nivell quan cal més definició.
+- La tria es conserva en plantilles locals, còpies de seguretat, esborranys i enllaços compartits. Els projectes antics s’obren amb el detall extra desactivat. En canviar l’opció es reconstrueix la geometria amb les dades carregades i es mantenen l’enquadrament i les edicions.
+
 ## v0.25.3 — 2026-12-11
 
 - Model complet refina la malla segons l’error d’altura a l’escala d’impressió: torna a mostrejar la font d’elevació i afegeix detall on es perd la forma del relleu. Els tres nivells de qualitat mantenen pressupostos de geometria acotats; els plans no es subdivideixen només perquè tinguin pendent.

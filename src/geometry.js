@@ -457,15 +457,17 @@ function prepareTerrain(data,options,progress,preview,measure){
   const oceanPoly=merge(cropped(ocean)),hasOcean=oceanPoly.length>0;
   progress('Calculant el camp d’altures…');
   const at=(x,y)=>{const h=elevationAt(...proj.unproject([x,y]));return hasOcean?Math.max(0,h):h;};
-  // Keep the requested coarse grids available to engine clients, while the
-  // three workshop detail levels recover print-relevant source elevations.
-  let sampling;
-  if(resolution>=36){
+  // Extra source samples are explicit: ordinary detail levels keep the lighter
+  // regular field and any existing local catalogue/tunnel refinements.
+  const columns=terrainGrid?terrainGrid.x.length-1:resolution,rows=terrainGrid?terrainGrid.y.length-1:resolution;
+  let sampling={strategy:terrainGrid?'focused-grid':'regular-grid',requested:options.refineTerrain===true,
+    refined:false,columns,rows,cells:columns*rows};
+  if(options.refineTerrain===true&&resolution>=36){
     const quality=resolution>=96?{toleranceMM:.08,maxCells:65536,maxAxis:384}:
       resolution>=64?{toleranceMM:.14,maxCells:32768,maxAxis:256}:{toleranceMM:.25,maxCells:8192,maxAxis:144};
     const refined=measure('terrain.refinement',()=>refineTerrainGrid({width,height,resolution,grid:terrainGrid,
       at,zScale:scale*exaggeration,...quality}));
-    terrainGrid=refined.grid;sampling=refined.metadata;
+    terrainGrid=refined.grid;sampling={requested:true,...refined.metadata};
   }
   const field=createTerrainField({width,height,resolution,grid:terrainGrid,at});
   let originMeters=Infinity,maximumElevation=-Infinity;

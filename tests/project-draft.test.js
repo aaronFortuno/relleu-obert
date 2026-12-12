@@ -10,7 +10,7 @@ const settings={
   sizePreset:'15x20',pureRelief:false,
   pose:{center:[42.16,1.75],widthM:3000,heightM:4000,rotation:27},
   materials:{count:4,assignments:defaultAssignments(4)},
-  options:{detail:36,streams:true,streamWidth:1.5,reliefTrails:false,reliefTrailWidth:.42,
+  options:{detail:36,refineTerrain:false,streams:true,streamWidth:1.5,reliefTrails:false,reliefTrailWidth:.42,
     boundaryStyles:defaultBoundaryStyles(),exaggeration:1.5,roadRise:.5,railRise:0,trailWidth:1,
     estimatedTunnels:true,majorRoads:true,buildingSource:'catastre',buildingMode:'source',maxBuildingHeight:5,
     trees:true,treeType:'mixed',brushDensity:.5,brushRadius:5,vegetationHeight:1.3,vegetationNoise:65,split:false,exportFormat:'bambu'},
@@ -54,6 +54,23 @@ test('only editable configuration is stored, and pure relief strokes remain reco
     drawnRouteStrokes:[{mode:'erase',x:12,y:22,radius:.5,gesture:2}],pins:[{id:1,lon:1.75,lat:42.16,depth:8}]};
   writeProjectDraft(storage,pure,{now:now.getTime()});
   assert.deepEqual(readProjectDraft(storage).settings,validatedSettings(pure));
+});
+
+test('draft recovery retains an explicit extra terrain detail choice and migrates older drafts to off',()=>{
+  const storage=memoryStorage();
+  for(const refineTerrain of [true,false]){
+    writeProjectDraft(storage,{...settings,options:{...settings.options,refineTerrain}},{now});
+    assert.equal(readProjectDraft(storage).settings.options.refineTerrain,refineTerrain);
+  }
+  const old=JSON.parse(storage.getItem(PROJECT_DRAFT_KEY));
+  delete old.settings.options.refineTerrain;
+  storage.setItem(PROJECT_DRAFT_KEY,JSON.stringify(old));
+  assert.equal(readProjectDraft(storage).settings.options.refineTerrain,false);
+  const original=storage.getItem(PROJECT_DRAFT_KEY);
+  for(const refineTerrain of [0,1,'true',null,undefined]){
+    assert.throws(()=>writeProjectDraft(storage,{...settings,options:{...settings.options,refineTerrain}},{now}),{code:'DRAFT_INVALID'});
+    assert.equal(storage.getItem(PROJECT_DRAFT_KEY),original);
+  }
 });
 
 test('a corrupt or unsupported draft is left intact until explicitly discarded',()=>{

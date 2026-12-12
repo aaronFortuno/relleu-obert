@@ -2,7 +2,7 @@
 
 ## Stromboli — mostreig de Model complet (2026-12-11)
 
-**Estat: refinament integrat en v0.25.3; contrast al laminador pendent.** L’usuari observa rombes als perímetres del laminat anterior. El STL exportat ja conté aquests plans. El control correspon a una peça de 200 × 200 mm, centre 38.7930080313, 15.2148123836, retall de 5.920 × 5.920 m, escala efectiva 1:29.600 i exageració ×1. Utilitza detall alt (`resolution: 96`) i Mapterhorn z14, 512 píxels per tessel·la.
+**Estat: refinament integrat en v0.25.3 i opcional en v0.25.4; contrast al laminador pendent.** L’usuari observa rombes als perímetres del laminat anterior. El STL exportat ja conté aquests plans. El control correspon a una peça de 200 × 200 mm, centre 38.7930080313, 15.2148123836, retall de 5.920 × 5.920 m, escala efectiva 1:29.600 i exageració ×1. Utilitza detall alt (`resolution: 96`) i Mapterhorn z14, 512 píxels per tessel·la.
 
 La lectura directa dels STL troba una quadrícula de **200/96 = 2,083333 mm**, equivalent a **61,67 m** de terreny per cel·la. En filtrar triangles orientats amunt, no basals i amb àrea XY superior a 0,15 mm², 7.540 triangles de `terrain.stl` tenen els tres vèrtexs en aquesta graella i representen aproximadament el 87% de l’àrea superior analitzada. A `green.stl`, el mateix filtre troba 3.366 triangles i un 78%. La graella apareix en la geometria, encara que aquests percentatges inclouen també interfícies internes dels materials.
 
@@ -25,7 +25,7 @@ La graella no uniforme conserva totes les línies dels models singulars i dels t
 
 | Detall de Model complet | Graella inicial | Tolerància mostrejada | Màxim de cel·les | Màxim per eix |
 | --- | ---: | ---: | ---: | ---: |
-| Lleuger | 36 × 36 | 0,25 mm | 8.192 | 144 |
+| Ràpid | 36 × 36 | 0,25 mm | 8.192 | 144 |
 | Equilibrat | 64 × 64 | 0,14 mm | 32.768 | 256 |
 | Alt | 96 × 96 | 0,08 mm | 65.536 | 384 |
 
@@ -52,6 +52,18 @@ node --max-old-space-size=256 scripts/measure-terrain-refinement.mjs pedraforca
 ```
 
 Desa mesures JSON i una comparativa zenital de corbes a `output/terrain-refinement/`: abans a l’esquerra i després a la dreta. Són seccions calculades dels mateixos plans de malla, no una captura del laminador.
+
+### Activació opcional · v0.25.4 (2026-12-12)
+
+L’usuari confirma la millora visual, però assenyala que el cost addicional no és necessari en molts retalls. **Ràpid, Equilibrat i Alt recuperen per defecte el camp regular anterior a la v0.25.3.** A Territori, sota Detall, la casella «Detall extra del relleu» activa el refinament anterior amb el pressupost corresponent al nivell triat. Es mostra en Model complet; Relleu pur conserva el seu motor actual.
+
+La clau `refineTerrain` és booleana i té valor `false` per defecte, també per a configuracions antigues, galeria i clients del motor que no la proporcionen. La tria es conserva en plantilles, còpies de seguretat, esborranys i enllaços compartits. Activar-la o desactivar-la reconstrueix la geometria sobre les dades cartogràfiques carregades, amb la mateixa regió i les edicions existents. Les actualitzacions de capes no reutilitzen un terreny calculat amb l’altre estat de la casella.
+
+El mode ordinari continua conservant els refinaments locals que ja necessitaven els models singulars i els túnels. `terrainSampling` identifica la graella regular o local sense refinament extra, o bé el mostreig adaptatiu demanat. Les mesures de la v0.25.3 anteriors corresponen al detall extra activat.
+
+Controls locals: els tres nivells ordinaris mantenen les cotes del camp original; el detall extra passa els mateixos controls de capes i talls. Plantilles, esborranys i enllaços conserven `true` i `false`, rebutgen altres tipus i migren les configuracions antigues. Revisió visual a 1.280 × 720 i 1.440 × 900: control apagat per defecte, activació amb teclat i visibilitat segons mode. Pendent de comparar Stromboli al laminador amb i sense la casella.
+
+Per regenerar una miniatura amb el detall extra, el preparador de catàleg admet `--refine`. Sense aquest argument utilitza el mostreig ordinari de l’aplicació. El comparador numèric anterior continua mesurant expressament el refinament contra el camp regular.
 
 ## Cavall Bernat · RO-023
 
