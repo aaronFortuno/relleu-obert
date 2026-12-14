@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseScaleInput,scaledBBox,selectionPose,MAX_PROJECT_SCALE} from '../src/selection.js';
 import {regionTileCount,maxRegionScale,regionLimitMessage,MAX_REGION_TILES} from '../src/region-limits.js';
-import {tileList} from '../src/sources.js';
+import {tileList,completeModelTiles} from '../src/sources.js';
 import {treeDimensions} from '../src/tree-scale.js';
 import {buildModel} from '../src/geometry.js';
 test('one scale field accepts suggestions, custom values and Catalan thousands without a second control',()=>{
@@ -14,10 +14,32 @@ test('one scale field accepts suggestions, custom values and Catalan thousands w
 test('large scales are checked against the same load budget as the sources, with actionable limits',()=>{
   for(const center of [[41.918,3.2075],[65,10],[0,0]])for(const [w,h]of [[150,150],[150,200],[400,400]])for(const rotation of [0,45,90]){
     const max=maxRegionScale(center,w,h,rotation);assert(max>=100&&max<=100000);
-    const small=selectionPose(scaledBBox(center,w,h,max),rotation);assert(regionTileCount(small.bbox)<=MAX_REGION_TILES);assert.equal(regionLimitMessage(small,w,h),'');assert.equal(tileList(small.bbox).length,regionTileCount(small.bbox));
+    assert.equal(max,maxRegionScale(center,w,h,0));
+    const small=selectionPose(scaledBBox(center,w,h,max),rotation);
+    assert.equal(regionLimitMessage(small,w,h),'');
+    assert.equal(completeModelTiles(small.bbox,small).length,regionTileCount(small.bbox));
     const large=selectionPose(scaledBBox(center,w,h,100000),rotation);assert(regionLimitMessage(large,w,h).includes('capacitat'));assert.throws(()=>tileList(large.bbox),/capacitat actual/);
   }
   assert.equal(regionTileCount([0,0,Infinity,1]),Infinity);
+});
+
+test('rotating a complete model keeps the scale and covers the entire rotated crop',()=>{
+  const center=[38.79,15.213];
+  for(const height of [150,200]){
+    const base=scaledBBox(center,200,height,MAX_PROJECT_SCALE);
+    assert(regionTileCount(base)<=MAX_REGION_TILES);
+    for(const angle of [-135,-45,0,30,45,90,180]){
+      const pose=selectionPose(base,angle);
+      if(angle===45)assert(regionTileCount(pose.bbox)>MAX_REGION_TILES);
+      assert(maxRegionScale(center,200,height,angle)>=MAX_PROJECT_SCALE);
+      assert.equal(regionLimitMessage(pose,200,height),'');
+      const tiles=completeModelTiles(pose.bbox,pose);
+      assert.equal(tiles.length,regionTileCount(pose.bbox));
+      assert(tiles.every(t=>t.z===14));
+    }
+  }
+  const large=selectionPose(scaledBBox(center,500,500,MAX_PROJECT_SCALE),45);
+  assert.throws(()=>completeModelTiles(large.bbox,large),{code:'REGION_LIMIT'});
 });
 
 test('a 20 cm complete-model island crop at 1:30,000 fits without lifting the source tile budget',()=>{

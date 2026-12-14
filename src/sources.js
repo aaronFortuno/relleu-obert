@@ -4,7 +4,7 @@ import {inCatalonia,fetchOfficialBuildings,combineBuildings} from './buildings.j
 import {loadTerrain,loadPreferredTerrain,loadBridgeTerrain,oceanTilePredicate} from './terrain-provider.js';
 import {loadReliefCoverage,loadReliefLakes,RELIEF_COVERAGE_SOURCE,RELIEF_LAKE_SOURCE} from './relief-coverage.js';
 import {extendBridgeTiles} from './bridge-tile-coverage.js';
-import {regionTileCount,MAX_REGION_TILES} from './region-limits.js';
+import {regionTileCount,MAX_REGION_TILES,MAX_ENVELOPE_TILES,VECTOR_ZOOM,fitsRegion} from './region-limits.js';
 import {loadBuildingsRecoverably} from './building-recovery.js';
 import {recommendedPlace} from './recommended-places.js';
 import {loadInfrastructureOverrides} from './infrastructure-registry.js';
@@ -20,6 +20,11 @@ import {fetchGenerationData,sourceError} from './generation-error.js';
 
 export {lonLatTile} from './elevation.js';
 import {lonLatTile} from './elevation.js';
+export function completeModelTiles(bbox,pose){
+  if(!pose)return tileList(bbox);
+  const valid=pose.bbox.every((v,i)=>v===bbox[i])&&fitsRegion(pose);
+  return tileList(bbox,VECTOR_ZOOM,valid?MAX_ENVELOPE_TILES:0);
+}
 export function tileList(bbox,z=14,maxTiles=MAX_REGION_TILES){
   if(regionTileCount(bbox,z)>maxTiles)throw Object.assign(Error('L’àrea seleccionada supera la capacitat actual de càrrega. Redueix la mida de la peça, tria una escala més detallada o apropa el mapa.'),{code:'REGION_LIMIT'});
   const a=lonLatTile(bbox[0],bbox[3],z),b=lonLatTile(bbox[2],bbox[1],z),out=[];
@@ -214,7 +219,7 @@ function reliefBounds(bbox,panoramic){
   return {wide:panoramic||Math.max(width,height)>50*Math.SQRT2+.1};
 }
 
-export async function loadRegion({sample=true,bbox,buildingSource,decodeElevation=decodeDEM,localDEM,localBuildings,buildingFallbacks=[],onTiming,pureRelief=false,panoramic=false},progress=()=>{}){
+export async function loadRegion({sample=true,bbox,pose,buildingSource,decodeElevation=decodeDEM,localDEM,localBuildings,buildingFallbacks=[],onTiming,pureRelief=false,panoramic=false},progress=()=>{}){
   async function time(phase,run,details={}){
     const start=onTiming?performance.now():0;
     let ok=false;
@@ -294,7 +299,7 @@ export async function loadRegion({sample=true,bbox,buildingSource,decodeElevatio
   }
   const base=(import.meta.env?.BASE_URL||'./')+'data/';
   if(typeof sample==='string'&&!recommendedPlace(sample))throw Error('Exemple desconegut.');
-  let meta=sample?await time('source.catalog',async()=>(await get(base+(recommendedPlace(sample)?.file||'tamariu.json'))).json(),{provider:'sample'}):{name:'Regió seleccionada',bbox,tiles:tileList(bbox),date:new Date().toISOString()};
+  let meta=sample?await time('source.catalog',async()=>(await get(base+(recommendedPlace(sample)?.file||'tamariu.json'))).json(),{provider:'sample'}):{name:'Regió seleccionada',bbox,tiles:completeModelTiles(bbox,pose),date:new Date().toISOString()};
   if(sample&&bbox)meta={...meta,bbox};
   const singulars=time('source.singular-models',()=>loadSingularModels(meta.bbox,localBuildings?['landform','railway']:undefined));
   let template;

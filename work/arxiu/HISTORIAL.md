@@ -1,5 +1,9 @@
 # Historial i validacions de Relleu Obert
 
+## RO-064
+
+2026-12-14 · v0.25.6. El límit de 16 tessel·les es calcula sobre el retall sense gir. L’envolupant girada es carrega a zoom 14 amb un sostre independent de 64 tessel·les. A 38,79° N i 15,213° E, a 1:30.000 i 45°, les peces de 20 × 20 i 20 × 15 cm passen de 16 a 30 i 25 tessel·les respectivament. Han passat les 16 proves de selecció, escala i historial i la compilació local. Pendent de validació interactiva.
+
 Actualitzat el 2026-11-18. Les entrades validades surten del [backlog actiu](../BACKLOG.md), mantenint identificadors i evidència. Una incidència nova es pot reobrir sense renumerar-la.
 
 ## v0.24.16 — Capacitat per al creixement del catàleg
