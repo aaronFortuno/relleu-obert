@@ -1,5 +1,9 @@
 # Canvis
 
+## v0.25.6 — 2026-12-14
+
+- En el model complet, girar el retall conserva l’escala i les dimensions del terreny. La càrrega cobreix totes les cantonades del retall girat.
+
 ## v0.25.5 — 2026-12-12
 
 - «Detall extra del relleu» també disponible en Relleu pur, desactivat per defecte. Mesura l’error respecte de la font i, quan cal, torna a mostrejar una malla més fina, amb un màxim de 786.432 cel·les i coherència entre materials i talls.

@@ -2,7 +2,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {parseCoordinates,scaledBBox,physicalBBox,selectionPose,coveringSelectionBox,isPanoramicSize,MIN_PROJECT_SCALE,MAX_PROJECT_SCALE,PURE_SCALE_RANGE,PANORAMIC_SCALE_RANGE} from './selection.js';
 import {recommendedPlace,DEFAULT_PLACE,placeSelection} from './recommended-places.js';
-import {maxRegionScale,regionTileCount,MAX_REGION_TILES} from './region-limits.js';
+import {maxRegionScale,fitsRegion} from './region-limits.js';
 import {formatNumber,onLocaleChange,t} from './i18n.js';
 
 export {MAX_PROJECT_SCALE};
@@ -64,8 +64,7 @@ export function createPlaceMap(container,{onChange,onName,width=150,height=150})
   function getScaleLimit(center){
     if(pureRelief)return reliefScaleRange()[1];
     if(Math.abs(center[0])>70)return MAX_PROJECT_SCALE;
-    const envelope=selectionPose(scaleBox(center,MAX_PROJECT_SCALE),rotation).bbox;
-    if(regionTileCount(envelope)<=MAX_REGION_TILES)return MAX_PROJECT_SCALE;
+    if(fitsRegion(selectionPose(scaleBox(center,MAX_PROJECT_SCALE),rotation)))return MAX_PROJECT_SCALE;
     return Math.min(MAX_PROJECT_SCALE,maxRegionScale(center,...physical,rotation)||MAX_PROJECT_SCALE);
   }
   function limitBox(bbox,center){

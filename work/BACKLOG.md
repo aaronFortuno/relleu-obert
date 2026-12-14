@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-12** amb la v0.25.5. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-14** amb la v0.25.6. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -10,6 +10,10 @@ Revisat el **2026-12-12** amb la v0.25.5. [Historial i validacions](arxiu/HISTOR
 - [ ] Confirmar al tauler d’Umami les visites, les obertures de galeria i els nous esdeveniments d’ús. [RO-059](#ro-059--privacitat-i-estadístiques-dús)
 
 Les comprovacions de llocs concrets, la revisió del catàleg i la impressió física continuen a les seves fitxes de seguiment.
+
+### RO-064 — Escala del model complet en girar el retall
+
+2026-12-14 · v0.25.6 implementada i provada localment. Pendent de confirmar al taller que en girar el retall a 1:30.000 es manté l’escala i es genera la maqueta. [Proves](arxiu/HISTORIAL.md#ro-064)
 
 ## Ordre de treball
 
