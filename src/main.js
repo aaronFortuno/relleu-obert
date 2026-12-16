@@ -634,7 +634,20 @@ function showModelNotes(m){
 function shownPrintPlan(){
   return printPlan(...(model?[model.width,model.height]:size()));
 }
+function syncFrameLink(){
+  // Match the downloadable model while a different size or base is pending.
+  const params=new URLSearchParams();
+  if(model||selectedSize){
+    const [width,height]=model?[model.width,model.height]:size();
+    params.set('width',width);
+    params.set('height',height);
+    params.set('base',model?.provenance.options.baseThickness??baseThickness);
+  }
+  params.set('lang',getLocale());
+  $('#frame-link').href='./marc.html?'+params;
+}
 function syncPrintSettings(locked=busy||pendingVegetation||reliefTimer!==null||drawing){
+  syncFrameLink();
   $('#print-panel').hidden=!selectedSize;
   $('#pin-depth').disabled=locked;
   if(!selectedSize)return;
@@ -1866,6 +1879,7 @@ function commitBase(){
   else if(value!==baseThickness){
     baseThickness=value;
     if(model)requestReliefUpdate(statusMessage('print.pendingBase'),true);
+    else syncFrameLink();
   }
   syncBaseAction();
 }

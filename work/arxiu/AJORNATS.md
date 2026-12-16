@@ -8,10 +8,6 @@ Les tasques amb un següent pas acordat es mantenen al [backlog actiu](../BACKLO
 
 Reprendre si hi ha un cas reproduïble d’importació que afecti el model o l’assignació de filaments. Els perfils d’impressora i els ajustos de filament són secundaris.
 
-### RO-014 — Marc imprimible independent
-
-El marc es va validar al visor i es va retirar del menú. En reprendre’l, cal comprovar l’ajust físic i les toleràncies. [Implementació](RO-014-IMPLEMENTACIO.md)
-
 ### RO-016 — Plaques i etiquetes educatives
 
 En reprendre les plaques, comprovar-ne la llegibilitat impresa i mantenir l’opció de produir-les com a peça separada. [Implementació](RO-016-IMPLEMENTACIO.md)

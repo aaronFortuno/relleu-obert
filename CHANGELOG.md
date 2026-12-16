@@ -1,5 +1,9 @@
 # Canvis
 
+## v0.25.7 — 2026-12-16
+
+- A «Extres», el dissenyador de marcs per penjar s’obre amb les mides de la maqueta. Permet ajustar la vora, la fondària, el joc i el fons, preveure un o dos cargols i descarregar el marc en STL. Per treure la maqueta sense desenganxar-la, es poden imprimir quatre pestanyes laterals.
+
 ## v0.25.6 — 2026-12-14
 
 - En el model complet, girar el retall conserva l’escala i les dimensions del terreny. La càrrega cobreix totes les cantonades del retall girat.

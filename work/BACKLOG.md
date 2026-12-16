@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-14** amb la v0.25.6. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-16** amb la v0.25.7. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -14,6 +14,12 @@ Les comprovacions de llocs concrets, la revisió del catàleg i la impressió f�
 ### RO-064 — Escala del model complet en girar el retall
 
 2026-12-14 · v0.25.6 implementada i provada localment. Pendent de confirmar al taller que en girar el retall a 1:30.000 es manté l’escala i es genera la maqueta. [Proves](arxiu/HISTORIAL.md#ro-064)
+
+### RO-014 — Marc per penjar maquetes
+
+Prototip v0.25.7 a «Extres». [Dissenyador independent](../marc.html) amb fons obert o massís, adhesiu o pestanyes i fins a dos cargols. Marc d’una sola peça. [Decisions i proves](arxiu/HISTORIAL.md#ro-014--marc-per-penjar).
+
+**P1.** Laminar el marc i les pestanyes. Mesurar el gruix als punts de subjecció, provar el joc, la retenció, la resistència i l’ajust del cargol abans de penjar una maqueta a l’escola. Valorar després una versió per a diverses plaques.
 
 ## Ordre de treball
 

@@ -51,9 +51,10 @@ classes existents. `output` de formulari no ha de flotar a la dreta.
 - Sidebar dret: mètriques, mida/base/talls, materials i dades amb capçaleres visibles i
   scroll només al contingut obert. Descàrrega ancorada al peu, amb un
   botó principal i un selector de formats que aplica la tria.
-- «Marc exterior» i els complements ajornats no apareixen al sidebar;
-  retirada demanada per l'usuari el 2026-11-02. El codi reutilitzable es
-  conserva per a un desenvolupament futur, sense controls buits a la UI.
+- «Extres», just abans de la descàrrega, enllaça al dissenyador de marcs
+  independent. Obre una pestanya amb les dimensions en mm i l’idioma.
+  La previsualització utilitza relleu de mostra. Els complements ajornats
+  continuen fora del menú.
 - Centre: selector de mida amb botons uniformes i una vista de les proporcions
   i els talls sobre una taula. Després, maqueta i controls flotants discrets.
   Eines del visor separa correccions de senders, rutes i punts destacats. El panell
