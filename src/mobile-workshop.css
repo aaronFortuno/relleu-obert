@@ -31,7 +31,7 @@
   .app-layout {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--mobile-sheet,0px) auto}
   .app-layout[data-mobile-panel=settings] {--mobile-sheet:min(390px,42%)}
   .app-layout[data-mobile-panel=settings]:has(#welcome:not([hidden])) {--mobile-sheet:min(530px,72%)}
-  .app-layout[data-mobile-panel=export] {--mobile-sheet:min(310px,42%)}
+  .app-layout[data-mobile-panel=export] {--mobile-sheet:clamp(328px,calc(42% + 44px),354px)}
   .workspace {grid-area:1 / 1;min-width:0}
   .app-layout .sidebar {
     --ui-title:13px;--ui-control:13px;--ui-label:12px;--ui-note:11px;
@@ -82,6 +82,7 @@
   .sidebar-right .metrics>div:nth-child(n+3) {display:none}
   .sidebar-right .subtle-note {margin-top:8px}
   .sidebar-right .piece-resize-actions .secondary {min-height:44px}
+  #frame-link {min-height:44px}
   #info-print :is(.secondary,.quiet-button) {min-height:44px}
   .sidebar-right .download-panel {padding:4px 0 8px}
   .sidebar-right .download-panel .section-heading {display:none}
@@ -142,15 +143,21 @@
 }
 
 @media(max-width:900px) and (min-height:541px) {
-  .app-layout[data-mobile-panel=export]:has(#info-model:not([hidden])) {--mobile-sheet:min(310px,65%)}
-  .app-layout[data-mobile-panel=export]:has(#info-print:not([hidden])) {--mobile-sheet:min(460px,56%)}
+  .app-layout[data-mobile-panel=export]:has(#info-model:not([hidden])) {--mobile-sheet:clamp(328px,65%,354px)}
+  .app-layout[data-mobile-panel=export]:has(#info-print:not([hidden])) {--mobile-sheet:clamp(328px,56%,460px)}
 }
 
 @media(max-width:900px) and (max-height:540px) {
   body {grid-template-rows:calc(46px + env(safe-area-inset-top)) minmax(0,1fr) auto}
   .app-footer {display:none}
-  .app-layout[data-mobile-panel=settings],.app-layout[data-mobile-panel=export] {--mobile-sheet:min(280px,53%)}
+  .app-layout[data-mobile-panel=settings] {--mobile-sheet:min(280px,53%)}
+  .app-layout[data-mobile-panel=export] {--mobile-sheet:min(310px,70%)}
   .app-layout[data-mobile-panel=settings]:has(#welcome:not([hidden])) {--mobile-sheet:min(400px,72%)}
+}
+
+@media(max-width:900px) and (max-height:430px), (max-width:599px) and (max-height:540px) {
+  .app-layout[data-mobile-panel=export] .sidebar-right {overflow:auto}
+  .sidebar-right .info-panel.is-open {flex-basis:100px;flex-shrink:0}
 }
 
 @media(min-width:600px) and (max-width:900px) and (max-height:540px) {

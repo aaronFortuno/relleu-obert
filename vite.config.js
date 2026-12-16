@@ -1,1 +1,4 @@
-export default {worker:{format:'es'}};
+export default {
+  worker:{format:'es'},
+  build:{rollupOptions:{input:{workshop:'index.html',frame:'marc.html'}}},
+};

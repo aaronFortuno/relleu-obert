@@ -1,5 +1,14 @@
 # Historial i validacions de Relleu Obert
 
+## RO-014 — Marc per penjar
+
+2026-12-16 · v0.25.7. Reprenem el [marc antic](RO-014-IMPLEMENTACIO.md) amb un dissenyador de paret independent. El taller només li passa amplada, alçada, gruix de base i idioma. No s’hi envia la geometria ni la ubicació. El visor dibuixa un relleu sintètic. El marc i les pestanyes comparteixen malla entre previsualització i STL.
+
+- Les mides exteriors sumen la vora i el joc als dos costats. El gruix total suma fons i fondària interior. La finestra deixa 10 mm de suport sota el perímetre centrat i conserva material al voltant dels cargols.
+- El penjador té una entrada de 9 mm a baix, un coll de 4,5 mm i 10 mm de recorregut vertical. La cavitat interior comença a 2 mm del dors i té 3,5 mm de profunditat. Fons mínim de 7 mm amb penjador. Amb dos cargols, els centres disten la meitat de l’amplada de la maqueta.
+- Les quatre pestanyes planes de 2 mm llisquen en ranures de 10 × 2,4 mm. S’estrenyen cap a la punta per retenir-se per fricció. Cal mesurar la vora real a un quart i tres quarts de l’alçada a cada costat. La fondària interior ha de superar aquest gruix en almenys 5 mm.
+- Control local del traspàs de mides, vista posterior, avisos, mòbil i descàrregues. Les proves rellegeixen els STL de les dotze combinacions, comproven la connexió del marc, la separació de les pestanyes i el pas del cargol. Encara no hi ha validació de toleràncies impreses ni de càrrega admissible.
+
 ## RO-064
 
 2026-12-14 · v0.25.6. El límit de 16 tessel·les es calcula sobre el retall sense gir. L’envolupant girada es carrega a zoom 14 amb un sostre independent de 64 tessel·les. A 38,79° N i 15,213° E, a 1:30.000 i 45°, les peces de 20 × 20 i 20 × 15 cm passen de 16 a 30 i 25 tessel·les respectivament. Han passat les 16 proves de selecció, escala i historial i la compilació local. Pendent de validació interactiva.
