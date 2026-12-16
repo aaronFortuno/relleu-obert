@@ -43,9 +43,17 @@
   <section class="frame-stage">
     <div id="stage"><canvas id="preview"></canvas></div>
     <div class="frame-views">
-      <button data-view="perspective" data-t="perspective" aria-pressed="true"></button>
-      <button data-view="front" data-t="front" aria-pressed="false"></button>
-      <button data-view="rear" data-t="rear" aria-pressed="false"></button>
+      <div class="frame-angles">
+        <button data-view="oblique" aria-pressed="true">3D</button>
+        <button data-view="front" data-t="front" aria-pressed="false"></button>
+        <button data-view="rear" data-t="rear" aria-pressed="false"></button>
+      </div>
+      <button id="projection" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3l18 4v10L3 21ZM9 4.3v15.4m6-14v12.6M3 12h18"/>
+        </svg>
+        <span data-t="perspective"></span>
+      </button>
     </div>
     <div class="frame-tools">
       <div class="frame-swatches" role="group"></div>

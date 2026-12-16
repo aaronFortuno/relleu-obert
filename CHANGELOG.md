@@ -1,5 +1,9 @@
 # Canvis
 
+## v0.25.8 — 2026-12-16
+
+- El visor de marcs s’obre en perspectiva real. El botó «Perspectiva» permet canviar a projecció paral·lela des del mateix angle. Les vistes frontal i posterior mostren les proporcions sense perspectiva.
+
 ## v0.25.7 — 2026-12-16
 
 - A «Extres», el dissenyador de marcs per penjar s’obre amb les mides de la maqueta. Permet ajustar la vora, la fondària, el joc i el fons, preveure un o dos cargols i descarregar el marc en STL. Per treure la maqueta sense desenganxar-la, es poden imprimir quatre pestanyes laterals.

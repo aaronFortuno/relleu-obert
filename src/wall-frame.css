@@ -37,10 +37,13 @@
 .frame-stage canvas:active{cursor:grabbing}
 .frame-views,.frame-tools,.frame-swatches{display:flex;align-items:center;justify-content:center}
 .frame-views,.frame-tools,.frame-stage #caption,.frame-stage #pending{position:absolute;left:50%;transform:translateX(-50%)}
-.frame-views{top:18px;border:1px solid #ccd6c3;border-radius:5px;background:var(--paper);overflow:hidden}
+.frame-views{top:18px;gap:8px}
+.frame-angles,.frame-views #projection{display:flex;align-items:stretch;border:1px solid #ccd6c3;border-radius:5px;background:var(--paper);overflow:hidden}
+.frame-views #projection{align-items:center;gap:6px;align-self:stretch}
+.frame-views #projection svg{width:16px;height:16px}
 .frame-views button{font-size:var(--ui-control);padding:8px 14px;border:0;background:none;white-space:nowrap}
 .frame-views button+button{border-left:1px solid var(--line)}
-.frame-views button[aria-pressed=true]{color:white;background:var(--green)}
+.frame-views button[aria-pressed=true],.frame-views #projection[aria-pressed=true]{color:white;background:var(--green)}
 .frame-views button:focus-visible{outline-offset:-3px}
 .frame-tools{bottom:38px;gap:16px;flex-wrap:wrap;width:100%}
 .frame-tools .check-row{margin:0;font-size:var(--ui-control);cursor:pointer}
@@ -66,8 +69,8 @@
   .frame-page .frame-results{overflow:visible;flex:none}
   .frame-results #profile{max-width:290px}
   .frame-views{top:8px}
-  .frame-views button{padding:8px 10px}
-  .frame-stage #stage{inset:38px 0 40px}
+  .frame-views button{padding:7px 8px;min-height:34px}
+  .frame-stage #stage{inset:44px 0 40px}
   .frame-tools{bottom:10px;gap:10px}
   .frame-stage #caption{display:none}
   .frame-page .app-footer{padding:0 12px}

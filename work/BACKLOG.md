@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-16** amb la v0.25.7. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-16** amb la v0.25.8. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -18,6 +18,8 @@ Les comprovacions de llocs concrets, la revisió del catàleg i la impressió f�
 ### RO-014 — Marc per penjar maquetes
 
 Prototip v0.25.7 a «Extres». [Dissenyador independent](../marc.html) amb fons obert o massís, adhesiu o pestanyes i fins a dos cargols. Marc d’una sola peça. [Decisions i proves](arxiu/HISTORIAL.md#ro-014--marc-per-penjar).
+
+La v0.25.8 obre la vista 3D en perspectiva i permet alternar la projecció. Enquadrament comprovat localment en escriptori i mòbil. Pendent de valoració visual de l’usuari.
 
 **P1.** Laminar el marc i les pestanyes. Mesurar el gruix als punts de subjecció, provar el joc, la retenció, la resistència i l’ajust del cargol abans de penjar una maqueta a l’escola. Valorar després una versió per a diverses plaques.
 

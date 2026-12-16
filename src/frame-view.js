@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {fitFrameCamera,frameCamera,frameDirection} from './frame-camera.js';
 
 // A small illustrative watershed. No map tiles, model buffers or workers.
 function sampleRelief(width,height,edge) {
@@ -32,10 +33,16 @@ function sampleRelief(width,height,edge) {
   relief.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   relief.computeVertexNormals();
   const group=new THREE.Group();
-  const base=new THREE.Mesh(new THREE.BoxGeometry(width,height,edge),new THREE.MeshStandardMaterial({color:'#dbc59b'}));
+  // The relief itself closes the sample's top. A second flat face here
+  // fights for the same depth at the banks and in the river.
+  const block=new THREE.BoxGeometry(width,height,edge);
+  const normals=block.getAttribute('normal');
+  block.setIndex(Array.from(block.index.array).filter(i=>normals.getZ(i)!==1));
+  block.clearGroups();
+  const base=new THREE.Mesh(block,new THREE.MeshStandardMaterial({color:'#dbc59b'}));
   base.position.z=edge/2;
   const land=new THREE.Mesh(relief,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
-  land.position.z=edge+.01;
+  land.position.z=edge;
   group.add(base,land);
   return group;
 }
@@ -75,8 +82,8 @@ export function createFrameView(canvas,onOrbit) {
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio));
   const scene=new THREE.Scene(), group=new THREE.Group();
-  const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,6000);
-  camera.up.set(0,0,1);
+  let camera=frameCamera(), homeDistance=1;
+  camera.position.copy(frameDirection('oblique'));
   const controls=new OrbitControls(camera,canvas);
   controls.zoomToCursor=true;
   controls.minZoom=.35;
@@ -87,40 +94,42 @@ export function createFrameView(canvas,onOrbit) {
   const fill=new THREE.DirectionalLight(0xe4f0ff,1.65);
   fill.position.set(1,-2,-4);
   scene.add(sky,sun,fill,group);
-  let sample,frame,plan,angle;
+  let sample,frame,plan,angle=frameDirection('oblique');
   const draw=()=>renderer.render(scene,camera);
-  function fit(){
+  const direction=()=>camera.position.clone().sub(controls.target).normalize();
+  const magnification=()=>camera.isPerspectiveCamera ? homeDistance/controls.getDistance() : camera.zoom;
+  function fit(zoom=magnification(),axis=direction()){
     if(!plan)return;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     renderer.setSize(w,h,false);
-    // Fit the whole frame once per view or dimension change. Orbit and zoom
-    // are preserved while tuning the rim, back and fixings.
-    camera.updateMatrixWorld();
-    const [a,b,d]=plan.outer;
-    const envelope=new THREE.Box3();
-    for(const x of [-a/2-5,a/2+5])for(const y of [-b/2,b/2])for(const z of [-d/2,Math.max(d/2,plan.plate+plan.edge-d/2)]){
-      envelope.expandByPoint(new THREE.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse));
-    }
-    const ratio=1.16*Math.max((envelope.max.x-envelope.min.x)/w,(envelope.max.y-envelope.min.y)/h);
-    camera.left=-w*ratio/2;camera.right=-camera.left;
-    camera.top=h*ratio/2;camera.bottom=-camera.top;
-    camera.updateProjectionMatrix();draw();
+    homeDistance=fitFrameCamera(camera,controls.target,axis,plan,w/h,zoom);
+    controls.minDistance=camera.isPerspectiveCamera ? homeDistance/controls.maxZoom : 0;
+    controls.maxDistance=camera.isPerspectiveCamera ? homeDistance/controls.minZoom : Infinity;
+    controls.update();draw();
   }
-  function view(name){
-    controls.target.set(0,0,0);
-    camera.position.set(...({front:[0,-.0001,1],rear:[0,.0001,-1],perspective:[.46,-.85,1.3]})[name]).normalize().multiplyScalar(2600);
-    camera.zoom=1;controls.update();angle=camera.position.clone();fit();
+  function project(perspective,name){
+    const zoom=name?1:magnification();
+    const axis=name?frameDirection(name):direction();
+    if(name){
+      controls.target.set(0,0,0);
+      angle=axis;
+    }
+    if(perspective!==camera.isPerspectiveCamera){
+      camera=frameCamera(perspective);
+      controls.object=camera;
+    }
+    camera.position.copy(controls.target).add(axis);
+    fit(zoom,axis);
   }
   controls.addEventListener('change',()=>{
-    if(angle && angle.distanceTo(camera.position)>.1){angle=null;onOrbit();}
+    if(angle && angle.distanceTo(direction())>1e-5){angle=null;onOrbit();}
     draw();
   });
-  const observer=new ResizeObserver(fit);
+  const observer=new ResizeObserver(()=>fit());
   observer.observe(canvas);
-  view('perspective');
   return {
-    view,
+    project,
     show(value){if(sample)sample.visible=value;draw();},
     paint(color){if(frame)frame.material.color.set(color);draw();},
     update(result,color,show){
@@ -147,12 +156,9 @@ export function createFrameView(canvas,onOrbit) {
         }
       }
       sample.position.z=plan.plate-d/2;sample.visible=show;
-      if(resize){
-        camera.position.sub(controls.target);
-        controls.target.set(0,0,0);
-        camera.zoom=1;controls.update();
-      }
-      fit();
+      const axis=direction();
+      if(resize)controls.target.set(0,0,0);
+      fit(resize?1:magnification(),axis);
     },
   };
 }

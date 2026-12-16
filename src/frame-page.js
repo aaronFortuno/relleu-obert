@@ -55,9 +55,20 @@ try{
   document.querySelector('.frame-tools').hidden=true;
   $('caption').hidden=true;
 }
+const projection=$('projection');
+let perspective3D=true;
+function project(enabled,name){
+  preview?.project(enabled,name);
+  projection.setAttribute('aria-pressed',String(enabled));
+  if(name)activeView(name);
+}
+projection.onclick=()=>{
+  perspective3D=projection.getAttribute('aria-pressed')!=='true';
+  project(perspective3D);
+};
 for(const button of views)button.onclick=()=>{
-  preview?.view(button.dataset.view);
-  activeView(button.dataset.view);
+  const name=button.dataset.view;
+  project(name==='oblique'&&perspective3D,name);
 };
 $('sample').onchange=()=>preview?.show($('sample').checked);
 const palette={forest:'#305e4c',clay:'#b66745',graphite:'#454c50',ivory:'#eee5cc'};

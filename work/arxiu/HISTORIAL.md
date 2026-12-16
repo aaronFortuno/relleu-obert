@@ -2,6 +2,8 @@
 
 ## RO-014 — Marc per penjar
 
+2026-12-16 · v0.25.8. El visor feia servir una càmera ortogràfica fins i tot a «Perspectiva». Ara la vista 3D comença amb una càmera de perspectiva. El commutador conserva l’orientació, el centre i el zoom relatiu. Frontal i Darrere activen la projecció paral·lela. Proves de projecció, proporcions i enquadrament amb marcs quadrats, rectangulars i panoràmics. Revisió local a 1280 × 720, 1440 × 900 i 390 × 844. Sense canvis al sòlid imprimible.
+
 2026-12-16 · v0.25.7. Reprenem el [marc antic](RO-014-IMPLEMENTACIO.md) amb un dissenyador de paret independent. El taller només li passa amplada, alçada, gruix de base i idioma. No s’hi envia la geometria ni la ubicació. El visor dibuixa un relleu sintètic. El marc i les pestanyes comparteixen malla entre previsualització i STL.
 
 - Les mides exteriors sumen la vora i el joc als dos costats. El gruix total suma fons i fondària interior. La finestra deixa 10 mm de suport sota el perímetre centrat i conserva material al voltant dels cargols.
