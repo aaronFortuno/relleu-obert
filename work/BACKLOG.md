@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-17** amb la v0.25.9. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-17** amb la v0.25.10. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -15,13 +15,11 @@ Les comprovacions de llocs concrets, la revisió del catàleg i la impressió f�
 
 2026-12-14 · v0.25.6 implementada i provada localment. Pendent de confirmar al taller que en girar el retall a 1:30.000 es manté l’escala i es genera la maqueta. [Proves](arxiu/HISTORIAL.md#ro-064)
 
-### RO-014 — Marc per penjar maquetes
+### RO-014 — Marcs i expositors
 
-Prototip v0.25.7 a «Extres». [Dissenyador independent](../marc.html) amb fons obert o massís, adhesiu o pestanyes i fins a dos cargols. Marc d’una sola peça. [Decisions i proves](arxiu/HISTORIAL.md#ro-014--marc-per-penjar).
+v0.25.10 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](../marc.html?mode=display). [Decisions i proves](arxiu/HISTORIAL.md#ro-014--marc-per-penjar).
 
-La v0.25.8 obre la vista 3D en perspectiva i permet alternar la projecció. Enquadrament comprovat localment en escriptori i mòbil. Pendent de valoració visual de l’usuari.
-
-**P1.** Amb un sol cargol, una maqueta de pes desigual ha quedat torta. La v0.25.9 selecciona dos cargols per defecte. Comprovar l’anivellament del marc amb dos cargols i l’ajust i la retenció de les pestanyes. Valorar després una versió per a diverses plaques.
+**P1. Prova física.** Comprovar el joc i la retenció de les claus en dues safates de 90 mm abans d’imprimir les 20. Verificar el pas dels ponts dels encaixos al laminador. Comprovar per separat la resistència del marc encolat, l’anivellament amb dos cargols i les pestanyes.
 
 ## Ordre de treball
 

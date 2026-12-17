@@ -2,6 +2,10 @@
 
 ## RO-014 — Marc per penjar
 
+2026-12-17 · v0.25.10. El costat útil de la placa determina els talls del marc. Es conserven les ranures, les pestanyes i els angles. El fons dividit requereix 4 mm o més. Les claus de papallona de 2,4 mm s’insereixen pel darrere en buits de 2,6 mm. Les unions dels marcs penjats requereixen adhesiu i una prova de resistència.
+
+L’expositor és horitzontal i ampliable. Les 20 safates de 97,8 × 97,8 mm per a maquetes de 90 mm formen un conjunt de 391,2 × 489 mm. Amb 200 o 220 mm útils, cinc plaques de 198,6 × 198,6 mm inclouen les 62 claus. El ZIP inclou un esquema posterior i una clau independent per a ampliacions. Comprovats els STL, les mides, els allotjaments, les interferències i les vistes d’escriptori i mòbil. Pendent de prova física.
+
 2026-12-17 · v0.25.9. Després de la prova física amb pes descentrat, el marc s’inicia i es restableix amb dues ranures a la mateixa altura. Es conserva la separació entre centres de mitja amplada de la maqueta, així com les opcions d’un sol cargol i de fons sense ranures.
 
 2026-12-16 · v0.25.8. El visor feia servir una càmera ortogràfica fins i tot a «Perspectiva». Ara la vista 3D comença amb una càmera de perspectiva. El commutador conserva l’orientació, el centre i el zoom relatiu. Frontal i Darrere activen la projecció paral·lela. Proves de projecció, proporcions i enquadrament amb marcs quadrats, rectangulars i panoràmics. Revisió local a 1280 × 720, 1440 × 900 i 390 × 844. Sense canvis al sòlid imprimible.

@@ -1,7 +1,9 @@
 import Module from 'manifold-3d';
 import wasmURL from 'manifold-3d/manifold.wasm?url';
 import {binarySTL} from './export.js';
-import {frameDefaults,frameRanges,buildWallFrame} from './wall-frame.js';
+import {frameDefaults,frameRanges} from './wall-frame.js';
+import {bedRange,buildFrameKit,countRange,displayDefaults} from './frame-kit.js';
+import {frameArchive} from './frame-plates.js';
 import {createFrameView} from './frame-view.js';
 import {frameText} from './locales/frame.js';
 
@@ -12,30 +14,45 @@ if(!locale)try{locale=localStorage.getItem('relleu-obert-locale');}catch{/* rest
 if(!Object.hasOwn(frameText,locale))locale='ca';
 const t=frameText[locale];
 document.documentElement.lang=locale;
-document.title=t.title+' · Relleu Obert';
+document.title=t.designer+' · Relleu Obert';
 document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t[el.dataset.t];});
 const number=new Intl.NumberFormat(locale,{maximumFractionDigits:2,useGrouping:false});
 const mm=(...values)=>values.map(v=>number.format(v)).join(' × ')+' mm';
-const initial={...frameDefaults};
+const initial={...frameDefaults,bed:250,cols:4,rows:5};
+const ranges={...frameRanges,bed:bedRange,rows:countRange,cols:countRange};
+const saved={wall:{...initial},display:{...displayDefaults}};
+let mode=query.get('mode')==='display'?'display':'wall';
 for(const [field,param] of [['width','width'],['height','height'],['edge','base']]){
   const value=Number(query.get(param));
   const [min,max]=frameRanges[field];
   if(value>=min&&value<=max)initial[field]=Math.round(value*100)/100;
 }
 initial.depth=Math.max(initial.depth,initial.edge+5);
+saved.wall={...initial};
 for(const el of document.querySelectorAll('[data-field]')){
   const name=el.dataset.field;
-  const [min,max]=frameRanges[name];
+  const [min,max]=ranges[name];
+  const count=ranges[name]===countRange;
   const label=document.createElement('label'),unit=document.createElement('span'),input=document.createElement('input');
   label.htmlFor=name;label.textContent=t[name];
-  unit.className='unit';unit.textContent='mm';label.append(unit);
-  Object.assign(input,{id:name,type:'number',min,max,step:'0.1',required:true});
+  if(!count){unit.className='unit';unit.textContent='mm';label.append(unit);}
+  Object.assign(input,{id:name,type:'number',min,max,step:count||name==='bed'?'1':'0.1',required:true});
   el.append(label,input);
 }
-function restore(){
-  for(const [name,value] of Object.entries(initial))$(name).value=value;
+function restore(values){
+  const display=mode==='display';
+  $('kind').value=mode;
+  for(const [name,value] of Object.entries(values))$(name).value=value;
+  $('grid-size').hidden=!display;
+  $('cols').disabled=$('rows').disabled=!display;
+  $('model-title').textContent=display?t.cell:t.model;
+  $('rim').min=display?3:frameRanges.rim[0];
+  $('plate').min=display?4:frameRanges.plate[0];
+  for(const el of document.querySelectorAll('[data-wall], #mount, #backing'))el.hidden=display;
+  $('separate').checked=false;
+  $('sample').checked=true;
 }
-restore();
+restore(saved[mode]);
 const stage=document.querySelector('.frame-stage');
 const mobile=matchMedia('(max-width:820px)');
 function orderStage(){
@@ -71,6 +88,16 @@ for(const button of views)button.onclick=()=>{
   project(name==='oblique'&&perspective3D,name);
 };
 $('sample').onchange=()=>preview?.show($('sample').checked);
+$('separate').onchange=()=>{
+  if(result)showPreview(result);
+};
+function showPreview(next){
+  const canSeparate=next.pieces?.length>1;
+  $('separate-row').hidden=!canSeparate;
+  if(!canSeparate)$('separate').checked=false;
+  $('sample').disabled=$('separate').checked&&!next.plan.display;
+  preview?.update(next,color,$('sample').checked&&!$('sample').disabled,$('separate').checked);
+}
 const palette={forest:'#305e4c',clay:'#b66745',graphite:'#454c50',ivory:'#eee5cc'};
 let color=palette.forest;
 const swatches=document.querySelector('.frame-swatches');
@@ -107,6 +134,7 @@ function drawProfile(p){
 }
 
 function render(){
+  const display=mode==='display';
   const tabs=$('mount').value==='tabs';
   $('edge-row').hidden=!tabs;
   $('edge').disabled=!tabs;
@@ -116,53 +144,75 @@ function render(){
   result=null;
   if(!api)return;
   $('error').textContent='';
-  const opts={};
+  const opts={display};
   for(const key of Object.keys(initial)){
     const el=$(key);
     el.removeAttribute('aria-invalid');
     opts[key]=el.disabled?initial[key]:el.type==='number'?el.valueAsNumber:el.value;
   }
   try{
-    const invalid=Object.keys(frameRanges).filter(k=>!$(k).validity.valid&&!$(k).disabled);
+    const invalid=Object.keys(ranges).filter(k=>!$(k).validity.valid&&!$(k).disabled);
     if(invalid.length){
       for(const field of invalid)$(field).setAttribute('aria-invalid','true');
       const name=invalid[0];
-      $('error').textContent=t[name]+' · '+frameRanges[name].map(v=>number.format(v)).join(' – ')+' mm';
+      $('error').textContent=t[name]+' · '+[$(name).min,$(name).max].map(v=>number.format(v)).join(' – ')+(ranges[name]===countRange?'':' mm');
       return;
     }
-    const next=buildWallFrame(api,opts), p=next.plan;
-    preview?.update(next,color,$('sample').checked);
+    const next=buildFrameKit(api,opts), p=next.plan;
+    showPreview(next);
     if(preview)$('pending').hidden=true;
     $('outer').textContent=mm(...p.outer);
     $('inside').textContent=mm(...p.inside);
-    $('large').hidden=Math.max(...p.outer)<=250;
+    $('kit').hidden=!next.plates;
+    $('keys').hidden=!tabs||!!next.plates;
+    $('download').textContent=next.plates?t.pack:t.download;
+    $('file-hint').textContent=next.plates?t.archiveHint:t.only;
+    if(next.plates){
+      $('unit-label').textContent=display?t.trays:t.modules;
+      $('modules').textContent=next.pieces.length;
+      $('joints').textContent=next.joins.length;
+      $('plates').textContent=next.plates.length;
+      const big=next.plates.reduce((a,b)=>a.width*a.height>=b.width*b.height?a:b);
+      $('biggest').textContent=mm(big.width,big.height);
+    }
     $('support-row').hidden=p.backing!=='open';
     $('support').textContent=mm(p.ledge);
     $('spacing-row').hidden=p.hangers.length!==2;
     $('spacing').textContent=mm(p.width/2);
-    $('mount-info').textContent=tabs?t.tabsHint:t.glueHint;
+    $('print-hint').textContent=display?t.displayHint:next.plates?t.splitHint:t.printHint;
+    $('mount-info').textContent=display?(next.joins.length?t.keyHint:t.printOnce):tabs?t.tabsHint:t.glueHint;
     drawProfile(p);
     result=next;
     $('download').disabled=false;
     $('keys').disabled=!tabs;
   }catch(err){
     if(err.message==='shallow')$('depth').setAttribute('aria-invalid','true');
-    if(err.message==='thick')$('plate').setAttribute('aria-invalid','true');
+    if(['thick','plateError'].includes(err.message))$('plate').setAttribute('aria-invalid','true');
     $('error').textContent=err instanceof RangeError&&Object.hasOwn(t,err.message)?t[err.message]:t.error;
   }
 }
 function download(part){
-  if(!part)return;
+  if(!result||!part&&!result.plates)return;
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([binarySTL(part)],{type:'model/stl'}));
-  a.download='relleu-'+part.id+'-'+result.plan.width+'x'+result.plan.height+'mm.stl';
+  const p=result.plan;
+  const name=p.display?'expositor-'+p.cols+'x'+p.rows:part?.id??'marc';
+  const file=part?new Blob([binarySTL(part)],{type:'model/stl'}):new Blob([frameArchive(result,t)],{type:'application/zip'});
+  a.href=URL.createObjectURL(file);
+  a.download='relleu-'+name+'-'+p.width+'x'+p.height+'mm'+(part?'.stl':'-'+p.bed+'mm.zip');
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 $('download').onclick=()=>download(result?.frame);
 $('keys').onclick=()=>download(result?.keys);
-$('settings').oninput=render;
+$('settings').oninput=()=>{
+  if(mode!==$('kind').value){
+    for(const name of Object.keys(initial))saved[mode][name]=$(name).value;
+    mode=$('kind').value;
+    restore(saved[mode]);
+  }
+  render();
+};
 $('settings').onsubmit=e=>{e.preventDefault();render();};
-$('reset').onclick=()=>{restore();render();};
+$('reset').onclick=()=>{restore(mode==='display'?displayDefaults:initial);render();};
 Module({locateFile:()=>wasmURL}).then(instance=>{
   instance.setup();api=instance;render();
 }).catch(()=>{$('pending').textContent=t.error;});

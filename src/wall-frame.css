@@ -29,7 +29,11 @@
 .frame-actions button{font-size:var(--ui-control);padding:12px 6px}
 .frame-actions button:disabled{cursor:not-allowed}
 .frame-actions #error:empty{display:none}
-.frame-page #error,.frame-page #large{font-size:var(--ui-control);color:#9e482b}
+.frame-page #error{font-size:var(--ui-control);color:#9e482b}
+.frame-page #kind{font-weight:550;color:var(--green)}
+.frame-settings .hint,.frame-actions .hint{line-height:1.45}
+.frame-results #kit dd{color:var(--green)}
+.frame-tools .check-row:has(:disabled){opacity:.5}
 .frame-settings input[aria-invalid=true]{border-color:#ad523b;background:#fff8f2}
 .frame-stage{position:relative;min-height:0;overflow:hidden;background-color:var(--frame-view);background-image:radial-gradient(#bcc9b1 0.65px,transparent 0.85px);background-size:18px 18px}
 .frame-stage #stage{position:absolute;inset:52px 0 76px}
@@ -77,5 +81,13 @@
   .frame-settings .two-fields label,.frame-page .sidebar label,.frame-results p:not(.hint),.frame-page .hint{font-size:12px}
   .frame-actions button{font-size:14px}
 }
-@media(max-width:490px){.frame-page h1{display:none}}
+@media(max-width:550px){
+  .frame-page h1{display:none}
+  .frame-stage #stage{bottom:62px}
+  .frame-tools{gap:7px 14px;padding:0 10px}
+  .frame-swatches{flex-basis:100%;border:0;padding:0;gap:14px}
+  .frame-views button{padding-inline:6px}
+  .frame-views #projection span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .frame-views #projection{padding:0 10px}
+}
 @media(max-height:500px) and (max-width:820px){.frame-page .frame-stage{position:relative;height:75dvh}}

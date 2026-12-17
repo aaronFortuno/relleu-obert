@@ -10,10 +10,11 @@ export const frameDefaults = {
   width:200, height:200, edge:5, rim:12, depth:12, gap:0.4, plate:7,
   backing:'open', mount:'glue', hanger:'double',
 };
-export function framePlan(options = {}) {
+export function framePlan(options = {},tray=false) {
   const p = {...frameDefaults,...options};
   for (const [k,[min,max]] of Object.entries(frameRanges)) {
-    if (!Number.isFinite(p[k]) || p[k]<min || p[k]>max) throw new RangeError('invalid');
+    const lower=tray&&k==='rim'?3:min;
+    if (!Number.isFinite(p[k]) || p[k]<lower || p[k]>max) throw new RangeError('invalid');
   }
   if (!['open','solid'].includes(p.backing) || !['glue','tabs'].includes(p.mount)
     || !['none','single','double'].includes(p.hanger)) throw new RangeError('invalid');
@@ -31,7 +32,10 @@ export function framePlan(options = {}) {
 }
 
 export function buildWallFrame(api, options) {
-  const plan=framePlan(options);
+  return buildFrameBody(api,framePlan(options));
+}
+
+export function buildFrameBody(api, plan, divide) {
   const {Manifold:M}=api, owned=[];
   const keep=obj=>{owned.push(obj);return obj;};
   const move=(obj,x,y,z)=>keep(obj.translate([x,y,z]));
@@ -60,8 +64,10 @@ export function buildWallFrame(api, options) {
       cutters.push(box(-1,y-5,slotZ,rim+2,10,2.4),box(w-rim-1,y-5,slotZ,rim+2,10,2.4));
     }
     const cut=keep(M.union(cutters));
-    const frame=part(keep(box(0,0,0,w,h,d).subtract(cut)),'marc');
-    if (!slots.length) return {plan,frame};
+    const body=keep(box(0,0,0,w,h,d).subtract(cut));
+    // Cut sockets before converting to the single-precision coordinates of STL.
+    const result=divide?divide(body):{frame:part(body,'marc')};
+    if (!slots.length) return {plan,...result};
 
     // Four independent flat keys. A gently tapered shoulder wedges into the
     // 10 mm slot. The wide outer grip stops the tab and lets it be pulled out.
@@ -70,7 +76,7 @@ export function buildWallFrame(api, options) {
       [tip,3.75],[tip-1,4.75],[4,4.75],[0,5.1],[0,7],[-4,7]];
     const key=keep(M.extrude([outline],2));
     const keys=keep(M.union([0,1,2,3].map(i=>move(key,4,7+17*i,0))));
-    return {plan,frame,key:part(key,'pestanya'),keys:part(keys,'pestanyes')};
+    return {plan,...result,key:part(key,'pestanya'),keys:part(keys,'pestanyes')};
   } finally {
     for (const item of owned.reverse()) item.delete();
   }

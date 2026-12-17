@@ -1,5 +1,10 @@
 # Canvis
 
+## v0.25.10 — 2026-12-17
+
+- A «Extres → Marcs i expositors», els marcs més grans que la placa es divideixen automàticament. Les peces s’uneixen amb claus de papallona pel darrere. Cal reforçar les juntes amb adhesiu abans de penjar-les.
+- Nou expositor de taula ampliable pels quatre costats. Tria les files, les columnes i la mida de cada maqueta. Pots veure les safates separades i descarregar un ZIP amb els STL per placa, les claus i l’esquema de muntatge.
+
 ## v0.25.9 — 2026-12-17
 
 - Els marcs porten dues ranures per defecte per evitar que la maqueta quedi torta si un costat pesa més. A «Penjador posterior» es pot triar un sol cargol centrat o cap ranura.

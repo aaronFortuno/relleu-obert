@@ -227,7 +227,7 @@ export default {
   "ui.materials.eight": ["8 materials","8 materiales","8 materiais","8 material","8 materials"],
   "ui.data.title": ["Dades i limitacions","Datos y limitaciones","Datos e limitacións","Datuak eta mugak","Data and limitations"],
   "ui.extras.title": ["Extres","Extras","Extras","Gehigarriak","Extras"],
-  "ui.extras.frame": ["Marc per penjar","Marco para colgar","Marco para colgar","Zintzilikatzeko markoa","Wall frame"],
+  "ui.extras.frame": ["Marcs i expositors","Marcos y expositores","Marcos e expositores","Markoak eta erakustokiak","Frames and displays"],
   "ui.extras.newTab": ["S’obre en una pestanya nova.","Se abre en una pestaña nueva.","Ábrese nunha lapela nova.","Fitxa berri batean irekiko da.","Opens in a new tab."],
   "ui.data.relief": ["Relleu:","Relieve:","Relevo:","Erliebea:","Terrain:"],
   "ui.data.downloadTiming": ["Informe de generació ↓","Informe de generación ↓","Informe de xeración ↓","Sorreraren txostena ↓","Generation report ↓"],

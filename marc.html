@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Marc per penjar · Relleu Obert</title>
+  <title>Marcs i expositors · Relleu Obert</title>
   <link rel="stylesheet" href="./src/style.css">
   <link rel="stylesheet" href="./src/ui-tokens.css">
   <link rel="stylesheet" href="./src/wall-frame.css">
@@ -11,15 +11,25 @@
 <body class="frame-page">
 <header class="app-header">
   <a class="brand" href="./" aria-label="Relleu Obert"><svg viewBox="0 0 38 32" aria-hidden="true"><path d="M3 27 18 3l17 24H3Z"/><path d="m8 23 10-15 11 15H8Zm5-4 5-7 5 7H13Z"/></svg><span>relleu<span class="brand-light">obert</span></span></a>
-  <h1 data-t="title"></h1>
+  <h1 data-t="designer"></h1>
   <a class="frame-back" href="./"><span aria-hidden="true">←</span> <span data-t="back"></span></a>
 </header>
 <main class="frame-layout">
   <form class="sidebar frame-settings" id="settings" novalidate>
     <section>
-      <h2 data-t="model"></h2>
+      <h2><label for="kind" data-t="kind"></label></h2>
+      <select id="kind"><option value="wall" data-t="wall"></option><option value="display" data-t="display"></option></select>
+      <div id="grid-size" hidden>
+        <div class="two-fields"><div data-field="cols"></div><div data-field="rows"></div></div>
+        <p class="hint" data-t="trayHint"></p>
+      </div>
+      <div data-field="bed"></div>
+      <p class="hint" data-t="bedHint"></p>
+    </section>
+    <section>
+      <h2 id="model-title" data-t="model"></h2>
       <div class="two-fields"><div data-field="width"></div><div data-field="height"></div></div>
-      <label for="mount" data-t="mount"></label>
+      <label for="mount" data-t="mount" data-wall></label>
       <select id="mount"><option value="glue" data-t="glue"></option><option value="tabs" data-t="tabs"></option></select>
       <div id="edge-row" hidden>
         <div data-field="edge"></div>
@@ -30,10 +40,10 @@
       <h2 data-t="frame"></h2>
       <div class="two-fields"><div data-field="rim"></div><div data-field="depth"></div></div>
       <div class="two-fields"><div data-field="gap"></div><div data-field="plate"></div></div>
-      <label for="backing" data-t="backing"></label>
+      <label for="backing" data-t="backing" data-wall></label>
       <select id="backing"><option value="open" data-t="open"></option><option value="solid" data-t="solid"></option></select>
     </section>
-    <section>
+    <section data-wall>
       <h2><label for="hanger" data-t="hanger"></label></h2>
       <select id="hanger"><option value="none" data-t="none"></option><option value="single" data-t="single"></option><option value="double" data-t="double"></option></select>
       <p class="hint" id="hole-hint" data-t="holeHint"></p>
@@ -58,6 +68,7 @@
     <div class="frame-tools">
       <div class="frame-swatches" role="group"></div>
       <label class="check-row"><input type="checkbox" id="sample" checked><span data-t="sample"></span></label>
+      <label class="check-row" id="separate-row" hidden><input type="checkbox" id="separate"><span data-t="separate"></span></label>
     </div>
     <p id="caption" data-t="caption"></p>
     <p role="status" id="pending" data-t="loading"></p>
@@ -67,11 +78,19 @@
       <section>
         <h2 data-t="measurements"></h2>
         <strong id="outer">—</strong>
-        <p id="large" class="hint" data-t="large" hidden></p>
         <dl>
           <div><dt data-t="opening"></dt><dd id="inside"></dd></div>
           <div id="support-row"><dt data-t="support"></dt><dd id="support"></dd></div>
           <div id="spacing-row"><dt data-t="spacing"></dt><dd id="spacing"></dd></div>
+        </dl>
+      </section>
+      <section id="kit" hidden>
+        <h2 data-t="kit"></h2>
+        <dl>
+          <div><dt id="unit-label"></dt><dd id="modules"></dd></div>
+          <div><dt data-t="joints"></dt><dd id="joints"></dd></div>
+          <div><dt data-t="plates"></dt><dd id="plates"></dd></div>
+          <div><dt data-t="biggest"></dt><dd id="biggest"></dd></div>
         </dl>
       </section>
       <section>
@@ -80,16 +99,16 @@
       </section>
       <section>
         <h2 data-t="print"></h2>
-        <p data-t="printHint"></p>
+        <p data-t="printHint" id="print-hint"></p>
         <p id="mount-info"></p>
-        <p data-t="safety"></p>
+        <p data-t="safety" data-wall></p>
       </section>
     </div>
     <div class="frame-actions">
       <p id="error" role="alert"></p>
       <button type="button" class="primary" id="download" data-t="download" disabled></button>
       <button type="button" class="secondary" id="keys" data-t="keys" hidden disabled></button>
-      <p class="hint" data-t="only"></p>
+      <p class="hint" data-t="only" id="file-hint"></p>
     </div>
   </aside>
 </main>
