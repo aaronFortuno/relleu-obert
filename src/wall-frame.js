@@ -8,7 +8,7 @@ export const frameRanges = {
 };
 export const frameDefaults = {
   width:200, height:200, edge:5, rim:12, depth:12, gap:0.4, plate:7,
-  backing:'open', mount:'glue', hanger:'single',
+  backing:'open', mount:'glue', hanger:'double',
 };
 export function framePlan(options = {}) {
   const p = {...frameDefaults,...options};

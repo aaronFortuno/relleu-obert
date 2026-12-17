@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-16** amb la v0.25.8. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-17** amb la v0.25.9. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -21,7 +21,7 @@ Prototip v0.25.7 a «Extres». [Dissenyador independent](../marc.html) amb fons 
 
 La v0.25.8 obre la vista 3D en perspectiva i permet alternar la projecció. Enquadrament comprovat localment en escriptori i mòbil. Pendent de valoració visual de l’usuari.
 
-**P1.** Laminar el marc i les pestanyes. Mesurar el gruix als punts de subjecció, provar el joc, la retenció, la resistència i l’ajust del cargol abans de penjar una maqueta a l’escola. Valorar després una versió per a diverses plaques.
+**P1.** Amb un sol cargol, una maqueta de pes desigual ha quedat torta. La v0.25.9 selecciona dos cargols per defecte. Comprovar l’anivellament del marc amb dos cargols i l’ajust i la retenció de les pestanyes. Valorar després una versió per a diverses plaques.
 
 ## Ordre de treball
 

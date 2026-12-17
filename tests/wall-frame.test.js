@@ -37,6 +37,22 @@ function intersects(m,x,y,z,dx=.1,dy=.1,dz=.1){
   try{return hit.volume()>1e-6;}finally{hit.delete();probe.delete();box.delete();}
 }
 
+test('default STL has two level keyholes half a model width apart, with optional single or no hanger',()=>{
+  const {plan,frame}=buildWallFrame(api,{width:200,height:150});
+  const [w,h]=plan.outer;
+  assert.equal(plan.hanger,'double');
+  assert.deepEqual(plan.hangers,[[w/2-50,h-11],[w/2+50,h-11]]);
+  withSolid(frame,m=>{
+    for(const [x,y] of plan.hangers){
+      assert.ok(!intersects(m,x,y-10,0,1,1,5.4));
+      assert.ok(intersects(m,x+3,y,.1));
+    }
+    assert.ok(intersects(m,w/2,h-11,.1));
+  });
+  assert.deepEqual(framePlan({height:150,hanger:'single'}).hangers,[[w/2,h-11]]);
+  assert.deepEqual(framePlan({hanger:'none'}).hangers,[]);
+});
+
 test('wall frame checks dimensions, material over the screw and space for removable tabs',()=>{
   assert.deepEqual(framePlan().outer,[224.8,224.8,19]);
   for(const p of [{gap:0},{width:NaN},{height:0},{edge:'5'},{rim:4},{hanger:'bad'},{mount:null},{backing:'bad'}])

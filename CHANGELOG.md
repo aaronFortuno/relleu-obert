@@ -1,5 +1,9 @@
 # Canvis
 
+## v0.25.9 — 2026-12-17
+
+- Els marcs porten dues ranures per defecte per evitar que la maqueta quedi torta si un costat pesa més. A «Penjador posterior» es pot triar un sol cargol centrat o cap ranura.
+
 ## v0.25.8 — 2026-12-16
 
 - El visor de marcs s’obre en perspectiva real. El botó «Perspectiva» permet canviar a projecció paral·lela des del mateix angle. Les vistes frontal i posterior mostren les proporcions sense perspectiva.
