@@ -124,13 +124,13 @@ export function prepareIslands(api,plate,height,percent=100,progress=()=>{}){
   return {...analyzeIslands(api,parts),label};
 }
 
-export function packIslands(analysis,minimum){
-  const {parts,kept,removed}=selectIslands(analysis,minimum);
+export function packIslands(analysis,minimum,selection){
+  const {parts,kept,removed}=selectIslands(analysis,minimum,selection);
   const files={};
   for(const {name,positions} of parts){
     files[name]=binarySTL({vertices:positions,faces:Uint32Array.from({length:positions.length/3},(_,i)=>i)});
   }
-  return {...pack(files,analysis.label+'-'+minimum+'mm2'),kept,removed};
+  return {...pack(files,analysis.label+'-'+(selection?'manual':minimum+'mm2')),kept,removed};
 }
 
 export function recoverPlate(api,plate,height,percent=100,progress=()=>{},minimum=0){

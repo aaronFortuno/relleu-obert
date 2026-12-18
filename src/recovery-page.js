@@ -2,6 +2,7 @@ import {recoveryView} from './recovery-view.js';
 import {recoveryLink} from './recovery-settings.js';
 import {recoveryText} from './locales/recovery.js';
 import {isLayerFile,layerHeight,matchesPlateHeight} from './recovery-layers.js';
+import {pieceSelection} from './recovery-selection.js';
 
 const $=id=>document.getElementById(id);
 let locale=new URLSearchParams(location.search).get('lang');
@@ -17,23 +18,88 @@ const mm=value=>format.format(value)+' mm';
 const angles=document.querySelectorAll('[data-angle]');
 let worker,plate,view,busy=false;
 let filterTimer,filtered=false;
+let choice;
+$('piece').setAttribute('aria-label',t.piece);
 function cutOptions(){
   return {height:$('height').valueAsNumber,scale:$('scale').valueAsNumber,
-    minimum:$('filter').checked?$('minimum').valueAsNumber:0};
+    minimum:$('filter').checked?$('minimum').valueAsNumber:0,
+    manual:$('manual').checked,selection:choice?.mask};
 }
 function canDownload(){
-  return valid()&&(!$('filter').checked||filtered);
+  return valid()&&validFilter()&&(!$('filter').checked&&!$('manual').checked||filtered);
 }
-function filterPreview(ok,thresholdChanged){
+function validFilter(){
+  return !$('filter').checked||$('minimum').value!==''&&$('minimum').validity.valid;
+}
+function pieceLabel(i){
+  return t.piece+' '+(i+1)+' · '+format.format(choice.limits[i].area)+' mm²';
+}
+function hoverPiece(i){
+  $('caption').classList.toggle('picking',!!choice);
+  $('caption').textContent=!choice?t.caption:i<0?t.pickHint:
+    pieceLabel(i)+' · '+(choice.mask[i]?t.discard:t.retain);
+}
+function describePiece(){
+  const i=$('piece').selectedIndex;
+  $('toggle-piece').textContent=choice.mask[i]?t.discard:t.retain;
+}
+function refreshSelection(){
+  if(!validFilter())return;
+  const {limits}=choice,mask=choice.refresh(cutOptions().minimum);
+  let max=0,kept=0;
+  const materials=new Set();
+  for(let i=0;i<limits.length;i++){
+    if(!mask[i])continue;
+    kept++;
+    max=Math.max(max,limits[i].top);
+    limits[i].ends.forEach((end,k)=>{if(end>(limits[i-1]?.ends[k]??0))materials.add(k);});
+  }
+  view.picker.update(mask,$('show-removed').checked);
+  describePiece();hoverPiece(-1);
+  $('outer').textContent=max?mm(max):'—';
+  $('materials').textContent=materials.size;
+  $('filter-count').textContent=t.filtered.replace('{kept}',kept).replace('{removed}',limits.length-kept);
+  $('status-line').textContent=kept?'':t.selectOne;
+  $('error').textContent='';
+  filtered=kept>0;
+  $('download').disabled=busy||!canDownload();
+}
+function togglePiece(i){
+  if(!choice||busy||!validFilter()||i<0)return;
+  $('piece').selectedIndex=i;
+  choice.toggle(i);refreshSelection();
+}
+function startSelection({parts,limits}){
+  const {height,scale}=cutOptions();
+  choice=pieceSelection(limits);
+  view.showFiltered(parts,plate.min[2]+height*100/scale,scale,limits);
+  $('manual-options').hidden=false;
+  const options=document.createDocumentFragment();
+  for(let i=0;i<limits.length;i++)options.append(new Option(pieceLabel(i),String(i)));
+  $('piece').replaceChildren(options);
+  refreshSelection();
+}
+function filterPreview(ok,thresholdChanged=false){
   clearTimeout(filterTimer);
   filterTimer=null;
   filtered=false;
   $('filter-count').textContent='';
   $('filter-options').hidden=!$('filter').checked;
-  if(!thresholdChanged)view?.showFiltered(null);
-  if(!$('filter').checked)return;
+  if(!thresholdChanged){
+    choice=null;
+    $('manual-options').hidden=true;
+    $('piece').replaceChildren();
+    hoverPiece(-1);
+    view?.showFiltered(null);
+  }
+  if(!$('filter').checked&&!$('manual').checked){
+    if(thresholdChanged)view?.showFiltered(null);
+    return;
+  }
   $('download').disabled=true;
-  if(!ok||!$('minimum').value||!$('minimum').validity.valid)return;
+  for(const el of $('manual-options').querySelectorAll('button,select,input'))el.disabled=!validFilter();
+  if(!ok||!validFilter())return;
+  if(choice){refreshSelection();return;}
   $('filter-count').textContent=t.analyzing;
   filterTimer=setTimeout(()=>{
     filterTimer=null;
@@ -98,6 +164,8 @@ function lock(value){
   $('scale').disabled=busy||!plate;
   $('slider').disabled=busy||!plate||!!sliced.length;
   $('filter').disabled=$('minimum').disabled=busy||!plate;
+  $('manual').disabled=busy||!plate||!view;
+  for(const control of $('manual-options').querySelectorAll('button,select,input'))control.disabled=busy||!validFilter();
   $('download').disabled=busy||!canDownload();
   $('ghost').disabled=busy||!valid();
   document.querySelector('main').setAttribute('aria-busy',String(value));
@@ -130,7 +198,7 @@ function update(event){
   $('slider').value=ok?height:0;
   $('ghost').disabled=!ok;
   view?.update(z,ok&&$('ghost').checked);
-  filterPreview(ok,event?.target===$('minimum'));
+  filterPreview(ok,event?.target===$('minimum')||event?.target===$('filter'));
 }
 function showAngle(mode){
   for(const btn of angles)btn.setAttribute('aria-pressed',String(btn.dataset.angle===mode));
@@ -139,7 +207,8 @@ function showAngle(mode){
 function display(loaded){
   if(plate)selectLayers();
   plate=loaded;
-  $('filter').checked=false;
+  $('filter').checked=$('manual').checked=false;
+  $('show-removed').checked=true;
   $('intro').hidden=true;
   $('scale').value='100';$('height').value='';$('ghost').checked=true;
   $('part-list').hidden=false;
@@ -151,7 +220,7 @@ function display(loaded){
   $('settings-link').hidden=!link;
   if(link)$('restore').href=link;else $('restore').removeAttribute('href');
   try{
-    view??=recoveryView($('stage'));
+    view??=recoveryView($('stage'),togglePiece,hoverPiece);
     view.load(plate);
     showAngle('angle');
     document.querySelectorAll('.frame-views,.frame-tools,#caption').forEach(el=>{el.hidden=false;});
@@ -226,6 +295,9 @@ function start(files){
       }
       return failed(data.key,data.part);
     }
+    if(data.type==='manual'){
+      startSelection(data);lock(false);return;
+    }
     if(data.type==='islands'){
       showSelection(data);lock(false);return;
     }
@@ -259,10 +331,18 @@ window.addEventListener('drop',event=>{
   event.preventDefault();document.body.classList.remove('dragging');start([...event.dataTransfer.files]);
 });
 $('height').oninput=$('scale').oninput=$('minimum').oninput=update;
-$('filter').onchange=()=>{
-  if(!$('filter').checked)worker.postMessage({clearIslands:true});
-  update();
+$('manual').onchange=$('filter').onchange=event=>{
+  if(!$('filter').checked&&!$('manual').checked)worker.postMessage({clearIslands:true});
+  update(event);
 };
+$('keep-all').onclick=()=>{choice.all(1);refreshSelection();};
+$('drop-all').onclick=()=>{choice.all(0);$('show-removed').checked=true;refreshSelection();};
+$('invert').onclick=()=>{choice.invert();refreshSelection();};
+$('reset-pieces').onclick=()=>{choice.reset();refreshSelection();};
+$('show-removed').onchange=refreshSelection;
+$('piece').onchange=$('piece').onfocus=()=>{describePiece();view.picker.focus($('piece').selectedIndex);};
+$('piece').onblur=()=>view?.picker.focus(-1);
+$('toggle-piece').onclick=()=>togglePiece($('piece').selectedIndex);
 $('ghost').onchange=()=>{
   const {height,scale}=cutOptions();
   view?.update(plate.min[2]+height*100/scale,$('ghost').checked);

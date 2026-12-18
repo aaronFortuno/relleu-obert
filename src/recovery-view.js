@@ -1,10 +1,11 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {piecePicker} from './recovery-picking.js';
 
 const colors={terrain:'#c6b38d',built:'#eee9dc',green:'#4e8966',water:'#8dc5ca'};
 const palette=['#c6b38d','#8dc5ca','#eee9dc','#4e8966','#9b9e95','#59816a','#db9868','#b9becd'];
 
-export function recoveryView(element){
+export function recoveryView(element,onToggle,onHover){
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio));
   renderer.localClippingEnabled=true;
@@ -21,6 +22,7 @@ export function recoveryView(element){
   scene.add(upper,lower,plane,filtered);
   let size,center,mode='angle';
   const draw=()=>renderer.render(scene,camera);
+  const picker=piecePicker(renderer.domElement,camera,filtered,draw,onToggle,onHover);
   orbit.addEventListener('change',draw);
   function fit(){
     if(!size)return;
@@ -43,8 +45,9 @@ export function recoveryView(element){
       .normalize().multiplyScalar(3*radius).add(center);
     orbit.update();fit();
   }
-  function showFiltered(parts,z,scale){
+  function showFiltered(parts,z,scale,limits){
     if(!parts&&upper.visible)return;
+    picker.set(null);
     for(const obj of filtered.children)obj.geometry.dispose();
     filtered.clear();
     upper.visible=!parts;
@@ -57,7 +60,8 @@ export function recoveryView(element){
         filtered.add(new T.Mesh(geometry,upper.children[index].material));
       }
     }
-    draw();
+    if(limits)picker.set(limits);
+    else draw();
   }
   function load({min,max,parts,provenance}){
     showFiltered(null);
@@ -85,7 +89,7 @@ export function recoveryView(element){
     plane.add(line,sheet);
     angle('angle');
   }
-  return {load,angle,showFiltered,update(z,ghost){
+  return {load,angle,showFiltered,picker,update(z,ghost){
     top.constant=-z;bottom.constant=z;plane.position.z=z;
     lower.visible=plane.visible=ghost;draw();
   }};

@@ -2,11 +2,50 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {unzipSync,strFromU8} from 'fflate';
 import {api,withSolid,intersects,solid} from './frame-stl.js';
-import {buildFrameKit,displayDefaults} from '../src/frame-kit.js';
+import {buildFrameKit,butterflyKey,displayDefaults} from '../src/frame-kit.js';
+import {binarySTL} from '../src/export.js';
 import {frameArchive} from '../src/frame-plates.js';
 import {frameText} from '../src/locales/frame.js';
 
 const display={...displayDefaults,display:true};
+test('butterfly clearance offsets every flank and end without changing existing sockets',()=>{
+  const pair={...display,cols:2,rows:1};
+  const standard=buildFrameKit(api,pair);
+  assert.equal(standard.plan.keyGap,.1);
+  const tray=binarySTL(standard.pieces[0].part);
+  for(const keyGap of [0,.03,.05,.1,.15,.2,.3]){
+    const kit=buildFrameKit(api,{...pair,keyGap});
+    assert.ok(Buffer.from(binarySTL(kit.pieces[0].part)).equals(tray));
+    const archive=unzipSync(frameArchive(kit,frameText.ca));
+    assert.ok(strFromU8(archive['README.txt']).includes(frameText.ca.keyGap+' · '+keyGap+' mm'));
+    assert.ok(Buffer.from(binarySTL(butterflyKey(api,keyGap))).equals(archive['extra/clau.stl']));
+    const key=solid(archive['extra/clau.stl']);
+    try{
+      const {min,max}=key.boundingBox();
+      assert.ok(Math.abs(min[0]+6-keyGap)<1e-5&&Math.abs(max[0]-6+keyGap)<1e-5);
+      assert.ok(!min[2]&&Math.abs(max[2]-2.4)<1e-5);
+      const v=kit.insert.vertices;
+      for(let i=0;i<v.length;i+=3){
+        const distance=(3.3+.45*Math.abs(v[i])-Math.abs(v[i+1]))/Math.hypot(1,.45);
+        assert.ok(Math.abs(distance-keyGap)<1e-5);
+      }
+      // Socket locations on a legacy 97.8 mm tray. Check both orientations.
+      withSolid(tray,body=>{
+        for(const [x,y,angle] of [[0,24.45,0],[24.45,0,90],[97.8,73.35,0],[73.35,97.8,90]]){
+          const rotated=key.rotate([0,0,angle]),placed=rotated.translate([x,y,.1]),overlap=body.intersect(placed);
+          try{assert.ok(overlap.volume()<.001);}finally{overlap.delete();placed.delete();rotated.delete();}
+        }
+      });
+    }finally{key.delete();}
+  }
+  for(const gap of [-.01,.31,NaN,Infinity,null])assert.throws(()=>butterflyKey(api,gap),/invalid/);
+});
+
+test('split frames use the selected butterfly clearance for all connections',()=>{
+  const kit=buildFrameKit(api,{bed:200,keyGap:.05});
+  assert.ok(Buffer.from(binarySTL(kit.insert)).equals(binarySTL(butterflyKey(api,.05))));
+  checkSockets(kit);
+});
 function validateZip(kit){
   const files=unzipSync(frameArchive(kit,frameText.ca));
   assert.equal(Object.keys(files).length,kit.plates.length+(kit.plan.display?3:2));

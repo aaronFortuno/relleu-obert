@@ -183,18 +183,44 @@ export function analyzeIslands(api,parts){
   const packed=parts.map(part=>({...part,positions:new Float32Array(part.positions.length)}));
   const ends=parts.map(()=>0);
   const limits=groups.map(g=>{
+    let top=0;
     for(const {part,p,faces} of g.shells){
       const out=packed[part].positions;
       for(const i of faces){
         out.set(p.subarray(i,i+9),ends[part]);ends[part]+=9;
+        top=Math.max(top,p[i+2],p[i+5],p[i+8]);
       }
     }
-    return {area:g.area,ends:ends.slice()};
+    return {area:g.area,ends:ends.slice(),top};
   });
   return {packed,limits};
 }
 
-export function selectIslands({packed,limits},minimum){
+export function selectIslands({packed,limits},minimum,selection){
+  if(selection!=null){
+    if(!(selection instanceof Uint8Array)||selection.length!==limits.length||selection.some(v=>v>1))throw Error('range');
+    const kept=selection.reduce((count,n)=>count+n,0);
+    if(!kept)throw Error('noIslands');
+    const parts=[];
+    for(const [k,part] of packed.entries()){
+      let size=0;
+      const ranges=[];
+      for(let i=0;i<limits.length;i++){
+        if(!selection[i])continue;
+        const start=i?limits[i-1].ends[k]:0,end=limits[i].ends[k];
+        if(end>start){ranges.push([start,end]);size+=end-start;}
+      }
+      if(!size)continue;
+      const positions=new Float32Array(size);
+      let offset=0;
+      for(const [start,end] of ranges){
+        positions.set(part.positions.subarray(start,end),offset);
+        offset+=end-start;
+      }
+      parts.push({...part,positions});
+    }
+    return {parts,kept,removed:limits.length-kept};
+  }
   if(!Number.isFinite(minimum)||minimum<=0)throw Error('range');
   let kept=0;
   while(kept<limits.length&&limits[kept].area>=minimum)kept++;

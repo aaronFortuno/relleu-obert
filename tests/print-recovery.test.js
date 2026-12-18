@@ -6,6 +6,7 @@ import {binarySTL} from '../src/export.js';
 import {readPlate,recoverPlate,prepareIslands,packIslands} from '../src/print-recovery.js';
 import {clipUpper} from '../src/recovery-cut.js';
 import {readLayers,layerHeight} from '../src/recovery-layers.js';
+import {pieceSelection} from '../src/recovery-selection.js';
 import {signedVolume} from '../src/solid-audit.js';
 
 const api=await Module();api.setup();
@@ -18,6 +19,39 @@ function box(x,y,z,w,h,d){
 }
 const file=(name,bytes)=>new File([bytes],name);
 const load=async result=>readPlate([file(result.filename,result.bytes)]);
+test('Manual selection reproduces the area filter and can retain non-consecutive islands',async()=>{
+  const plate=await readPlate([file('terrain.stl',box(0,0,0,10,10,8)),
+    file('middle.stl',box(20,0,0,4,4,6)),file('small.stl',box(30,0,0,1,1,4)),
+    file('roof.stl',box(2,2,8,2,2,1))]);
+  // Two disconnected shells share an STL and the largest has a separate roof.
+  const [big,medium]=plate.parts;
+  big.positions=Float32Array.from([...big.positions,...medium.positions]);
+  plate.parts.splice(1,1);
+  const cut=prepareIslands(api,plate,2);
+  const choice=pieceSelection(cut.limits);
+  assert.deepEqual([...choice.refresh(0)],[1,1,1]);
+  choice.all(0);
+  assert.throws(()=>packIslands(cut,0,choice.refresh(0)),/noIslands/);
+  for(const i of [1,0]){choice.toggle(i);choice.refresh(0);}
+  const auto=unzipSync(packIslands(cut,10).bytes);
+  const manual=unzipSync(packIslands(cut,0,choice.mask).bytes);
+  assert.deepEqual(Object.keys(manual),Object.keys(auto));
+  for(const key of Object.keys(auto))assert.ok(Buffer.from(manual[key]).equals(auto[key]));
+  choice.invert();
+  assert.deepEqual([...choice.refresh(200)],[0,0,1]);
+  choice.toggle(0);
+  const out=await load(packIslands(cut,200,choice.refresh(200)));
+  assert.equal(out.parts.length,3);
+  assert.deepEqual(out.max,[31,10,7]);
+  assert.equal(out.parts[0].top,6);
+  checkCap(out.parts[0],100);
+  choice.reset();
+  assert.deepEqual([...choice.refresh(10)],[1,1,0]);
+  choice.toggle(2);
+  assert.deepEqual([...choice.refresh(20)],[1,0,1]);
+  assert.throws(()=>packIslands(cut,0,Uint8Array.of(1)),/range/);
+  assert.throws(()=>packIslands(cut,0,Uint8Array.of(1,1,2)),/range/);
+});
 test('Last complete layer cuts the same aligned solids as a manual measurement',async()=>{
   const plate=await readPlate([file('a.stl',box(0,0,0,5,10,1)),file('b.stl',box(5,0,0,3,10,1))]);
   const [job]=await readLayers(file('example.gcode',[.2,.36,.48,.6,.8,1].map(z=>';LAYER_CHANGE\n;Z:'+z).join('\n')));

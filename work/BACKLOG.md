@@ -17,7 +17,7 @@ Les comprovacions de llocs concrets, la revisió del catàleg i la impressió f�
 
 ### RO-014 — Marcs i expositors
 
-v0.25.11 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](../marc.html?mode=display). [Decisions i proves](arxiu/HISTORIAL.md#ro-014--marc-per-penjar).
+v0.25.17 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](../marc.html?mode=display). La primera prova física tenia massa joc. Ara es pot variar el joc de les claus i descarregar recanvis per a les ranures existents. [Decisions i proves](arxiu/HISTORIAL.md#ro-014--marc-per-penjar).
 
 **P1. Prova física.** Comprovar el joc i la retenció de les claus en dues safates de 90 mm abans d’imprimir les 20. Verificar el pas dels ponts dels encaixos al laminador. Comprovar per separat la resistència del marc encolat, l’anivellament amb dos cargols i les pestanyes.
 
@@ -33,7 +33,7 @@ v0.25.11 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](..
 
 ### RO-066 — Recuperar una impressió interrompuda
 
-v0.25.16 · [Tall manual o per capa i filtre de peces aïllades](arxiu/HISTORIAL.md#ro-066--recuperar-una-impressió-interrompuda). Pendent de comprovar al laminador les unions fines i els suports de les dues peces conservades, i de validar l’encaix físic després de retirar la capa parcial.
+v0.25.17 · [Tall manual o per capa, filtre i tria al visor](arxiu/HISTORIAL.md#ro-066--recuperar-una-impressió-interrompuda). Dues peces en impressió. Pendent de comprovar l’encaix físic i l’enganxat després de retirar la capa parcial.
 
 ### RO-065 — Rendiment del motor
 

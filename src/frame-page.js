@@ -2,7 +2,7 @@ import Module from 'manifold-3d';
 import wasmURL from 'manifold-3d/manifold.wasm?url';
 import {binarySTL} from './export.js';
 import {frameDefaults,frameRanges} from './wall-frame.js';
-import {bedRange,buildFrameKit,countRange,displayDefaults} from './frame-kit.js';
+import {bedRange,buildFrameKit,countRange,defaultKeyGap,displayDefaults,keyGapRange} from './frame-kit.js';
 import {frameArchive} from './frame-plates.js';
 import {createFrameView} from './frame-view.js';
 import {frameText} from './locales/frame.js';
@@ -18,8 +18,8 @@ document.title=t.designer+' · Relleu Obert';
 document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t[el.dataset.t];});
 const number=new Intl.NumberFormat(locale,{maximumFractionDigits:2,useGrouping:false});
 const mm=(...values)=>values.map(v=>number.format(v)).join(' × ')+' mm';
-const initial={...frameDefaults,bed:250,cols:4,rows:5};
-const ranges={...frameRanges,bed:bedRange,rows:countRange,cols:countRange};
+const initial={...frameDefaults,bed:250,cols:4,rows:5,keyGap:defaultKeyGap};
+const ranges={...frameRanges,bed:bedRange,rows:countRange,cols:countRange,keyGap:keyGapRange};
 const saved={wall:{...initial},display:{...displayDefaults}};
 let mode=query.get('mode')==='display'?'display':'wall';
 for(const [field,param] of [['width','width'],['height','height'],['edge','base']]){
@@ -36,7 +36,8 @@ for(const el of document.querySelectorAll('[data-field]')){
   const label=document.createElement('label'),unit=document.createElement('span'),input=document.createElement('input');
   label.htmlFor=name;label.textContent=t[name];
   if(!count){unit.className='unit';unit.textContent='mm';label.append(unit);}
-  Object.assign(input,{id:name,type:'number',min,max,step:count||name==='bed'?'1':'0.1',required:true});
+  Object.assign(input,{id:name,type:'number',min,max,step:count||name==='bed'?'1':name==='keyGap'?'0.01':'0.1',required:true});
+  if(name==='keyGap')input.setAttribute('aria-describedby','key-gap-hint');
   el.append(label,input);
 }
 function restore(values){
@@ -140,7 +141,7 @@ function render(){
   $('edge').disabled=!tabs;
   $('keys').hidden=!tabs;
   $('hole-hint').hidden=$('hanger').value==='none';
-  $('download').disabled=$('keys').disabled=true;
+  $('download').disabled=$('keys').disabled=$('spare-key').disabled=true;
   result=null;
   if(!api)return;
   $('error').textContent='';
@@ -150,8 +151,10 @@ function render(){
     el.removeAttribute('aria-invalid');
     opts[key]=el.disabled?initial[key]:el.type==='number'?el.valueAsNumber:el.value;
   }
+  const hasKeys=display||Math.max(opts.width,opts.height)+2*(opts.gap+opts.rim)>opts.bed+1e-6;
+  $('joint-options').hidden=$('spare-key').hidden=!hasKeys;
   try{
-    const invalid=Object.keys(ranges).filter(k=>!$(k).validity.valid&&!$(k).disabled);
+    const invalid=Object.keys(ranges).filter(k=>!$(k).validity.valid&&!$(k).disabled&&(k!=='keyGap'||hasKeys));
     if(invalid.length){
       for(const field of invalid)$(field).setAttribute('aria-invalid','true');
       const name=invalid[0];
@@ -185,6 +188,7 @@ function render(){
     result=next;
     $('download').disabled=false;
     $('keys').disabled=!tabs;
+    $('spare-key').disabled=!next.insert;
   }catch(err){
     if(err.message==='shallow')$('depth').setAttribute('aria-invalid','true');
     if(['thick','plateError'].includes(err.message))$('plate').setAttribute('aria-invalid','true');
@@ -198,11 +202,13 @@ function download(part){
   const name=p.display?'expositor-'+p.cols+'x'+p.rows:part?.id??'marc';
   const file=part?new Blob([binarySTL(part)],{type:'model/stl'}):new Blob([frameArchive(result,t)],{type:'application/zip'});
   a.href=URL.createObjectURL(file);
-  a.download='relleu-'+name+'-'+p.width+'x'+p.height+'mm'+(part?'.stl':'-'+p.bed+'mm.zip');
+  a.download=part&&part===result.insert?'relleu-papallona-'+p.keyGap.toFixed(2)+'mm.stl':
+    'relleu-'+name+'-'+p.width+'x'+p.height+'mm'+(part?'.stl':'-'+p.bed+'mm.zip');
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 $('download').onclick=()=>download(result?.frame);
 $('keys').onclick=()=>download(result?.keys);
+$('spare-key').onclick=()=>download(result?.insert);
 $('settings').oninput=()=>{
   if(mode!==$('kind').value){
     for(const name of Object.keys(initial))saved[mode][name]=$(name).value;

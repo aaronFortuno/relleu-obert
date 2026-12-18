@@ -2,6 +2,8 @@
 
 ## RO-066 — Recuperar una impressió interrompuda
 
+2026-12-18 · v0.25.17. «Tria peces al visor» permet descartar o recuperar cada conjunt per clic, toc o llista numerada. La tria preval sobre el filtre fins a restablir-la, sortir del mode manual o canviar la cota, l’escala o el model. En una prova local al navegador s’han descartat les 305 peces del tall de 17,64 mm i s’han seleccionat les dues muntanyes des de la vista superior. Els quatre STL coincideixen byte per byte amb el ZIP anterior del filtre de 10 mm². Pendent d’encaix físic.
+
 2026-12-18 · v0.25.16. «Descarta peces petites aïllades» és opcional. Després del tall, el recuperador agrupa els volums units en 3D entre tots els materials. Mesura en mm² la unió de les bases de cada conjunt a l’escala d’impressió. El llindar inicial de 10 mm² es pot variar sense tornar a tallar. La previsualització i la descàrrega utilitzen la mateixa selecció. Les peces soltes sense contacte amb la base també es descarten amb el filtre actiu.
 
 **Comprovació local.** A 17,64 mm, el filtre conserva dos conjunts de 3.827,13 i 492,53 mm² i en descarta 303. El tercer fa 6,29 mm². Els quatre STL exportats des del navegador coincideixen byte per byte amb els del motor i s’han comprovat les arestes del resultat. La prova visual 3D i l’exportació al navegador s’han fet per separat per limitar el consum de memòria. La connexió geomètrica no garanteix que el laminador conservi totes les unions fines.
@@ -79,6 +81,8 @@ Medianes de tres execucions en processos independents amb Node 24, comparades am
 Coincideixen les empremtes de vèrtexs i cares per capa, agrupats en un material i després del traç quan s’aplica. El pic de Relleu pur puja 7 MiB en aquesta prova. A Rajadell la fase de superfícies encara triga uns 1.150 ms. El canvi d’edificis transmet al visor totes les capes modificades, incloses les pendents d’una resposta descartada. Els ferrocarrils sense perfil mesurat agrupen vèrtexs consecutius molt propers amb una tolerància màxima de 0,01 mm. Comprovat amb un revolt sintètic i amb el carrilet de la Garrotxa.
 
 ## RO-014 — Marc per penjar
+
+2026-12-18 · v0.25.17. La prova física de l’expositor ha revelat massa joc. Les ranures es mantenen. Les papallones de 2,4 mm de gruix admeten de 0 a 0,30 mm de joc en planta per costat, amb passos de 0,01 mm. Es pot descarregar una sola clau. Començar amb una parella de 0,10 mm, reduir si balla i no forçar l’entrada. Si encara falta retenció, estudiar una clau desmuntable amb ales flexibles. La prova amb claus ajustades queda pendent. Per penjar marcs dividits cal reforçar les juntes amb adhesiu.
 
 2026-12-18 · v0.25.11. Les claus de papallona i les pestanyes ocupen el buit dels marcs oberts quan hi caben sense envair el reforç del penjador. Amb pestanyes i placa de 200 mm, un marc obert per a una maqueta de 200 × 200 mm passa de sis plaques a quatre. Pendent de validació física.
 

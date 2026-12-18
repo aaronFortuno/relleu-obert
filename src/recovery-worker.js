@@ -30,20 +30,27 @@ self.onmessage=async({data})=>{
       api.setup();
     }
     const progress=name=>self.postMessage({type:'progress',name});
-    if(data.minimum>0){
+    const grouped=data.minimum>0||data.manual;
+    if(grouped){
       if(analysis?.height!==data.height||analysis?.scale!==data.scale){
         analysis=null;
         analysis=prepareIslands(api,plate,data.height,data.scale,progress);
         analysis.height=data.height;analysis.scale=data.scale;
       }
       if(data.preview){
+        if(data.manual){
+          const parts=analysis.packed.map(({index,positions})=>({index,positions:positions.slice()}));
+          self.postMessage({type:'manual',parts,limits:analysis.limits},parts.map(p=>p.positions.buffer));
+          return;
+        }
         const {parts,kept,removed}=selectIslands(analysis,data.minimum);
         const visible=parts.map(({index,positions})=>({index,positions:positions.slice()}));
         self.postMessage({type:'islands',parts:visible,kept,removed},visible.map(p=>p.positions.buffer));
         return;
       }
     }
-    const result=data.minimum>0?packIslands(analysis,data.minimum):
+    if(data.manual&&!data.selection)throw Error('noIslands');
+    const result=grouped?packIslands(analysis,data.minimum,data.selection):
       recoverPlate(api,plate,data.height,data.scale,progress);
     self.postMessage({type:'ready',...result},[result.bytes.buffer]);
   }catch(error){

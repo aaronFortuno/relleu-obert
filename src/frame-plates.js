@@ -140,6 +140,7 @@ export function frameArchive(kit,t){
     t.measurements+' · '+mm(p.outer),t.cell+' · '+mm([p.width,p.height]),
     t.bed+' · '+mm([p.bed]),t.plates+' · '+plates.length,
     (p.display?t.trays:t.modules)+' · '+pieces.length,t.joints+' · '+joins.length,
+    t.keyGap+' · '+mm([p.keyGap]),
     p.hangers.length===2?t.spacing+' · '+mm([p.width/2]):'',
     '',t.printOnce,joins.length?t.keyHint:'', '',t.kit];
   const files={};

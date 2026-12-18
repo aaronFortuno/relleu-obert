@@ -3,12 +3,24 @@ import {solidPart} from './accessory-solids.js';
 import {planFrameSplits} from './frame-splits.js';
 import {packFramePlates} from './frame-plates.js';
 
-// A loose butterfly key sits flush inside two neighbouring blind sockets.
+// Keep the socket identical to the one in already printed trays and frames.
 // The flat sides resist separation in XY. Adhesive is needed for hanging.
 const socket=[[-6,-6],[0,-3.3],[6,-6],[6,6],[0,3.3],[-6,6]];
-const key=[[-5.8,-5.7],[0,-3.1],[5.8,-5.7],[5.8,5.7],[0,3.1],[-5.8,5.7]];
+export const defaultKeyGap=.1;
+export const keyGapRange=[0,.3];
+
+export function butterflyKey(api,gap=defaultKeyGap){
+  if(!Number.isFinite(gap)||gap<keyGapRange[0]||gap>keyGapRange[1])throw new RangeError('invalid');
+  // Inset the end faces and both sloping flanks by the same normal distance.
+  // The key stays 2.4 mm thick in the original 2.6 mm deep blind socket.
+  const slope=(6-3.3)/6,x=6-gap,neck=3.3-gap*Math.hypot(1,slope),y=neck+x*slope;
+  const outline=[[-x,-y],[0,-neck],[x,-y],[x,y],[0,neck],[-x,y]];
+  const solid=api.Manifold.extrude([outline],2.4);
+  try{return solidPart(solid,'clau','clau','#365d45');}finally{solid.delete();}
+}
+
 export const displayDefaults={
-  width:90,height:90,edge:5,rim:3.5,depth:5,plate:4,gap:.4,
+  width:90,height:90,edge:5,rim:3.5,depth:5,plate:4,gap:.4,keyGap:defaultKeyGap,
   backing:'open',mount:'glue',hanger:'none',cols:4,rows:5,bed:200,
 };
 export const bedRange=[120,450];
@@ -46,7 +58,7 @@ function splitBody(api,original,plan,layout,display){
     const cutters=(layout.sockets??layout.joins).map(({x,y,axis})=>
       keep((axis==='x'?shape:rotated).translate([x,y,-1])));
     const cut=keep(original.subtract(keep(M.union(cutters))));
-    const insert=part(keep(M.extrude([key],2.4)),'clau');
+    const insert=butterflyKey(api,plan.keyGap);
     const tray=display?part(cut,'safata'):null;
     const pieces=layout.tiles.map(tile=>{
       if(tray)return {...tile,part:tray};
@@ -74,6 +86,7 @@ export function buildFrameKit(api,options){
   const fits=Math.max(w,h)<=bed+1e-6;
   if(display&&!fits)throw new RangeError('moduleError');
   if(!display&&fits)return buildFrameBody(api,cell);
+  if(cell.keyGap===undefined)cell.keyGap=defaultKeyGap;
   if(cell.plate<4)throw new RangeError('plateError');
   const layout=display?trayLayout(cell,cols,rows):planFrameSplits(cell,bed);
   const body=buildFrameBody(api,cell,solid=>splitBody(api,solid,cell,layout,display));

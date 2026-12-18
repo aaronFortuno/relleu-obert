@@ -1,5 +1,10 @@
 # Canvis
 
+## v0.25.17 — 2026-12-18
+
+- Al recuperador pots triar al visor les peces que vols conservar o descartar i rectificar el filtre de superfície. Pots amagar les descartades, invertir la selecció o recuperar-la a partir del filtre.
+- Als marcs dividits i als expositors pots ajustar el joc de les claus de papallona per costat, fins a 0 mm, i descarregar una sola clau de recanvi per provar l’encaix amb les ranures ja impreses.
+
 ## v0.25.16 — 2026-12-18
 
 - Al recuperador pots descartar les peces aïllades que tinguin poca superfície per enganxar. El mínim es tria en mm² i el visor mostra quines peces es conservaran abans de descarregar.

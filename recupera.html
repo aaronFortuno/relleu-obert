@@ -89,8 +89,23 @@
           <label for="minimum"><span data-t="minimum"></span> <span class="unit">mm²</span></label>
           <input type="number" id="minimum" min="0.01" step="any" value="10" aria-describedby="filter-hint">
           <p id="filter-hint" class="hint" data-t="filterHint"></p>
-          <p id="filter-count" role="status"></p>
         </div>
+        <label class="check-row" id="manual-label"><input type="checkbox" id="manual" disabled><span data-t="manual"></span></label>
+        <div id="manual-options" hidden>
+          <p class="hint" data-t="clickPiece"></p>
+          <div class="piece-actions">
+            <button type="button" class="secondary" id="keep-all" data-t="keepAll"></button>
+            <button type="button" class="secondary" id="drop-all" data-t="dropAll"></button>
+            <button type="button" class="secondary" id="invert" data-t="invert"></button>
+            <button type="button" class="secondary" id="reset-pieces" data-t="automatic"></button>
+          </div>
+          <label class="check-row"><input type="checkbox" id="show-removed" checked><span data-t="showRemoved"></span></label>
+          <div class="piece-actions">
+            <select id="piece" aria-label="Peça"></select>
+            <button type="button" class="secondary" id="toggle-piece"></button>
+          </div>
+        </div>
+        <p id="filter-count" role="status"></p>
       </section>
       <section>
         <h2 data-t="print"></h2>
