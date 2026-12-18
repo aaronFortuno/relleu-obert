@@ -1,5 +1,6 @@
 import {polygonOps} from './polygon-ops.js';
 import {polygonTester} from './polygon-index.js';
+import {roadOverlap} from './road-obstacles.js';
 import {lineBuffer} from './roads.js';
 import {planSurfaceRoad} from './surface-road.js';
 import {compatibleTransport} from './transport-network.js';
@@ -250,7 +251,7 @@ export function planRegionalSurfaceRoads(terrain,{rise,thickness,blockedMask=[],
     if(!a||!b)return true;
     if(!a.length||!b.length)return false;
     if(++overlapChecks>limits.overlapChecks)throw Error('S’ha assolit el pressupost de comprovacions de solapament.');
-    return pc.intersection(a,b).length>0;
+    return roadOverlap(a,b);
   };
 
   const pending=new Set(candidates),groups=[];
@@ -299,7 +300,9 @@ export function planRegionalSurfaceRoads(terrain,{rise,thickness,blockedMask=[],
       }
       const stations=plan.routes.reduce((sum,route)=>sum+route.profile.stations.length,0);
       if(plannedStations+stations>limits.groupStations){omit('planning-budget',ids,'S’ha assolit el límit de seccions.');continue;}
-      plannedMask=pc.union(plannedMask,plan.mask);
+      // These regions have just been proved disjoint. Keep the footprints
+      // for collision tests; the accepted meshes are merged only at assembly.
+      plannedMask=plannedMask.concat(plan.mask);
       for(const entry of group)replacedPieces.add(entry.key);
       plannedStations+=stations;
       regions.push({mask:plan.mask,replaces:oldMask,routes:plan.routes,
@@ -361,7 +364,7 @@ export function planRegionalSurfaceRoads(terrain,{rise,thickness,blockedMask=[],
       if(blockers.some(mask=>collides(plan.mask,mask))||collides(plan.mask,plannedMask))continue;
       const [route]=plan.routes,stations=route.profile.stations.length;
       if(plannedStations+stations>limits.stations||partialStations+stations>limits.partialStations)continue;
-      plannedMask=pc.union(plannedMask,plan.mask);
+      plannedMask=plannedMask.concat(plan.mask);
       const transitionMM=independentGrade?0:Math.min(3,length/4);
       partialSources.set(entry.key,count+1);
       plannedStations+=stations;partialStations+=stations;

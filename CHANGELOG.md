@@ -1,5 +1,9 @@
 # Canvis
 
+## v0.25.13 — 2026-12-18
+
+- El Model complet genera més de pressa les xarxes viàries complexes. El motor evita retalls repetits del paviment i descarta els obstacles llunyans quan busca espai per als pilars. Manté la comprovació exacta als contactes amb carreteres i edificis.
+
 ## v0.25.12 — 2026-12-18
 
 - El Model complet retalla més ràpidament les superfícies de terreny, aigua, vegetació, vies i edificis. A cada franja només processa els contorns que hi poden arribar i conserva els patis i els límits de les peces.

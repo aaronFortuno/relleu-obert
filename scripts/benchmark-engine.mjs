@@ -66,9 +66,11 @@ if(process.argv[3]==='balanced'){
   Object.assign(options,{resolution:64,surfaceRoads:'grade-first',streams:true,streamWidth:1,
     majorRoads:true,smoothProfiles:true,estimatedTunnels:true,buildingMode:'source',density:2.5});
 }
+const phases={};
 const start=performance.now();
 let surface;
 const model=buildModel(data,options,()=>{},api,event=>{
+  if(event.event==='end')phases[event.phase]=(phases[event.phase]??0)+event.milliseconds;
   if(event.phase==='terrain.surfaces'&&event.event==='end')surface=event.milliseconds;
 });
 const built=performance.now();
@@ -83,7 +85,29 @@ const digest=parts=>{
   for(const p of parts)hash.update(p.id).update(p.vertices).update(p.faces);
   return hash.digest('hex').slice(0,20);
 };
+const {transportContinuity,majorRoads,surfaceRoads,tunnels}=model.provenance;
+const {stats=[],failures=[]}=model.context?.bridgeCache??{};
+const roads=model.categories.filter(p=>p.id==='roads'||p.id==='railways');
+const missed=stats.flatMap(s=>s.unconnectedEnds);
+const atCrop=end=>end?.clippedByCrop||end==='approach outside crop';
+const transport=transportContinuity&&{
+  pavement:digest(roads),structures:stats.length,failed:failures.length,
+  piers:stats.reduce((n,s)=>n+s.piers.length,0),joins:stats.reduce((n,s)=>n+s.approaches.length,0),
+  croppedEnds:missed.filter(atCrop).length,
+  missedInside:missed.filter(end=>!atCrop(end)).length,
+  disconnected:stats.filter(s=>s.connectedComponents>1).length,
+  unsupported:stats.reduce((n,s)=>n+(s.unsupportedSpans?.length??0),0),
+  review:stats.flatMap(s=>{
+    const ends=s.unconnectedEnds.filter(end=>!atCrop(end)).map(end=>end?.reason??end);
+    if(!ends.length&&!(s.connectedComponents>1)&&!s.unsupportedSpans?.length)return [];
+    return [{id:s.id,ends,components:s.connectedComponents,
+      spansMM:s.unsupportedSpans?.map(span=>Number(span.lengthMM.toFixed(2)))}];
+  }),
+  portals:transportContinuity.portals.length,
+  topology:createHash('sha256').update(JSON.stringify({stats,failures,transportContinuity,majorRoads,surfaceRoads,tunnels})).digest('hex').slice(0,20)
+};
 console.log(JSON.stringify({mode,resolution:options.resolution,triangles:model.triangles,buildings:model.buildingCount,trees:model.treeCount,build:Math.round(built-start),
+  phases:Object.fromEntries(Object.entries(phases).map(([k,v])=>[k,Math.round(v)])),transport,
   surfaces:surface===undefined?null:Math.round(surface),group:Math.round(merged-built),brush:Math.round(end-merged),
   rssMiB:Math.round(process.resourceUsage().maxRSS/1024),
   terrain:model.context?.terrain?.surfaces&&digest(model.context.terrain.surfaces),

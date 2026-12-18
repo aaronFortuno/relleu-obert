@@ -202,7 +202,26 @@ function continueGradeToEdge(stations,edgeGrade,{width,height},carriagewayWidth,
   }
 }
 
+function isModelRectangle(rect,{width,height}={}){
+  if(rect.length!==1||rect[0].length!==1||rect[0][0].length!==5)return false;
+  const [a,b,c,d,e]=rect[0][0];
+  return a[0]===0&&a[1]===0&&b[0]===width&&b[1]===0&&c[0]===width&&c[1]===height&&
+    d[0]===0&&d[1]===height&&e[0]===0&&e[1]===0;
+}
+
+// Each section is strictly convex and CCW. Match the clipping library's
+// leftmost, then bottommost first vertex so later triangulation stays stable.
+function interiorTriangle(points){
+  let first=0;
+  for(let i=1;i<3;i++){
+    const [x,y]=points[i],p=points[first];
+    if(x<p[0]||x===p[0]&&y<p[1])first=i;
+  }
+  return [[[points[first],points[(first+1)%3],points[(first+2)%3],points[first]]]];
+}
+
 function planRoute({points,width,sourceFeatureIds,gradeWindow,edgeGrade},pad,{rect,ground,proj,exaggeration=1,verticalReference},rise,structure){
+  const standardCrop=isModelRectangle(rect,proj);
   const stations=centreline(points,width,pad,structure?.flexible?structure.ends:undefined),half=width/2;
   const junctionHeight=pad?(pad.heightMM??ground(...points[pad.index])+rise):null;
   let start=-1,end=-1;
@@ -226,10 +245,11 @@ function planRoute({points,width,sourceFeatureIds,gradeWindow,edgeGrade},pad,{re
     const ring=[edge(a,-1),edge(b,-1),edge(b,1),edge(a,1)];
     if(ring.some((p,j)=>cross(vector(p,ring[(j+1)%4]),vector(ring[(j+1)%4],ring[(j+2)%4]))<=0))
       throw Error('Les seccions de la corba se solapen.');
+    const interior=standardCrop&&ring.every(([x,y])=>x>epsilon&&y>epsilon&&x<proj.width-epsilon&&y<proj.height-epsilon);
     const triangles=[[0,1,2],[0,2,3]],heights=[a.heightMM,b.heightMM,b.heightMM,a.heightMM];
     for(const indices of triangles){
       const triangle=indices.map(j=>ring[j]),top=planarTop(triangle,indices.map(j=>heights[j]));
-      const clipped=pc.intersection([[triangle.concat([triangle[0]])]],rect);
+      const clipped=interior?interiorTriangle(triangle):pc.intersection([[triangle.concat([triangle[0]])]],rect);
       const stationAt=planarTop(triangle,indices.map(j=>j===0||j===3?a.distanceMM:b.distanceMM));
       for(const polygon of clipped)patches.push({polygon,top,stationAt,startMM:a.distanceMM,endMM:b.distanceMM,
         structural:start>=0&&i>start&&i<=end});

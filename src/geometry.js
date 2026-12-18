@@ -466,7 +466,10 @@ function prepareTerrain(data,options,progress,preview,measure){
   const boundedRoads=polys=>polys.map(p=>p.every(poly=>poly.every(ring=>ring.every(([x,y])=>x>=0&&x<=width&&y>=0&&y<=height)))?p:intersect(p,rect)).filter(p=>p.length);
   const land=subtract(rect,waterPoly);
   const roadPoly=measure('terrain.roads',()=>intersect(mergeLayer(boundedRoads(roads)),land),{inputs:roads.length});
-  const greenLand=measure('terrain.green-union',()=>intersect(merge(cropped(green)),land),{inputs:green.length});
+  const {greenMask,greenLand}=measure('terrain.green-union',()=>{
+    const greenMask=merge(cropped(green));
+    return {greenMask,greenLand:intersect(greenMask,land)};
+  },{inputs:green.length});
   const forest=measure('terrain.green-minus-roads',()=>subtract(greenLand,roadPoly));
   const bare=measure('terrain.bare',()=>subtract(subtract(land,roadPoly),forest));
   const oceanPoly=merge(cropped(ocean)),hasOcean=oceanPoly.length>0;
@@ -521,7 +524,7 @@ function prepareTerrain(data,options,progress,preview,measure){
   };
   const terrain={size,exaggeration,resolution,terrainGrid,sampling,proj,rect,warnings,landforms,terrainBases:new Map(underlays.map(({id,elevation})=>[id,elevation])),
     useCatalogueAnchors:!data.localDEM,elevationAt:data.terrainRaster?bridgeElevation:elevationAt,cropToElevationWindow:!!data.terrainRaster,deckItems,deckMask,transport,roadPieces,maximumElevation,waterAt,
-    roadPoly,forest,bare,waterPoly,land,oceanPoly,inlandSupport:surfacePart(0,inlandSupport.finish()),green,cropped,ground,verticalReference,diagnostics:prepared.diagnostics,
+    roadPoly,forest,bare,waterPoly,land,oceanPoly,inlandSupport:surfacePart(0,inlandSupport.finish()),greenMask,ground,verticalReference,diagnostics:prepared.diagnostics,
     woodsMask:measure('terrain.woods',()=>merge(cropped(woods)),{inputs:woods.length})};
   terrain.surfaces=measure('terrain.surfaces',()=>terrainCover(forest,bare,terrain,progress));
   const sea=new Surface();
@@ -696,13 +699,13 @@ function regionalPavement(terrain,rise,api,routes){
 }
 
 function assembleRegionalSurfaceRoads(terrain,rise,api,progress,{regions,metadata},originalRoadPoly,railPoly){
-  const accepted=[],roads={vertices:[],faces:[]},base={vertices:[],faces:[]};
+  const accepted=[],roads=[],base=[];
   progress('Encaixant el paviment amb el relleu…');
   for(const region of regions){
     try{
       const {road,support}=regionalPavement(terrain,rise,api,region.routes);
-      append(roads,road);
-      append(base,support);
+      roads.push(road);
+      base.push(support);
       accepted.push(region);
     }catch(error){
       const {sourceFeatureIds}=region.info,reason='mesh-rejected',count=sourceFeatureIds.length;
@@ -719,14 +722,14 @@ function assembleRegionalSurfaceRoads(terrain,rise,api,progress,{regions,metadat
   // coincident boundaries between the two road meshes.
   const roadPoly=merge([retained,railPoly,mask].filter(p=>p.length));
   const land=subtract(terrain.land,mask);
-  const uncovered=subtract(terrain.land,roadPoly),greenMask=merge(terrain.cropped(terrain.green));
+  const uncovered=subtract(terrain.land,roadPoly),{greenMask}=terrain;
   const forest=intersect(uncovered,greenMask),bare=subtract(uncovered,greenMask);
   const parts=terrainCover(forest,bare,{...terrain,land},progress);
   for(const index of [1,7])parts[index]=terrain.surfaces[index];
-  append(base,parts[0]);
-  [parts[0]]=removeCollapsedSurfaceComponents([surfacePart(0,base)],{floatRoundoff:true}).parts;
-  append(roads,roadSurface(3,legacyRoadPoly,rise,terrain));
-  parts[3]=surfacePart(3,roads);
+  base.push(parts[0]);
+  [parts[0]]=removeCollapsedSurfaceComponents([surfacePart(0,joinMeshes(base))],{floatRoundoff:true}).parts;
+  roads.push(roadSurface(3,legacyRoadPoly,rise,terrain));
+  parts[3]=surfacePart(3,joinMeshes(roads));
   metadata.groups=accepted.filter(region=>!region.partial).map(region=>region.info);
   metadata.partialGroups=accepted.filter(region=>region.partial).map(region=>region.info);
   metadata.stations=accepted.reduce((sum,region)=>sum+region.info.stations,0);
@@ -782,7 +785,7 @@ function assembleSurfaceRoads(terrain,rise,api,progress,plan){
     return [surfacePart(0,fill.solid(()=>0)),surfacePart(3,pavement.solid((x,y,z)=>z-thickness))];
   });
   const land=subtract(terrain.land,fillMask);
-  const forest=intersect(merge(terrain.cropped(terrain.green)),land);
+  const forest=intersect(terrain.greenMask,land);
   const bare=subtract(land,forest);
   const parts=terrainCover(forest,bare,{...terrain,land},progress);
   const united=uniteMaterials({parts:corridorParts.filter(p=>p.id==='roads')},api);
@@ -1205,7 +1208,7 @@ function phaseTimer(diagnostics){
 function buildTransport(data,options,terrain,progress,infrastructureApi,diagnostics,buildingGeometry,excludedProfiles=new Map(),preview,recoveryPass=0){
   preview?.stage('transport','Calculant les vies…');
   const measure=phaseTimer(diagnostics);
-  const {size,exaggeration,resolution,terrainGrid,proj,rect,elevationAt,transport,roadPieces,waterPoly,land,green,cropped,ground,verticalReference}=terrain;
+  const {size,exaggeration,resolution,terrainGrid,proj,rect,elevationAt,transport,roadPieces,waterPoly,land,greenMask,ground,verticalReference}=terrain;
   const {width,height,project,scale}=proj,{originMeters,minimumSurfaceMM}=verticalReference;
   const warnings=terrain.warnings.slice(),deckItems=terrain.deckItems.slice();
   let {deckMask,forest,bare}=terrain;
@@ -1326,7 +1329,7 @@ function buildTransport(data,options,terrain,progress,infrastructureApi,diagnost
         roadOnlyPoly=subtract(intersect(merge(remaining.map(p=>[p])),land),railPoly);
         roadPoly=merge([roadOnlyPoly,railPoly].filter(p=>p.length));
       });
-      measure('major.land-coverage',()=>{forest=subtract(intersect(merge(cropped(green)),land),roadPoly);bare=subtract(subtract(land,roadPoly),forest);});
+      measure('major.land-coverage',()=>{forest=subtract(intersect(greenMask,land),roadPoly);bare=subtract(subtract(land,roadPoly),forest);});
       deckItems.push(...acceptedMajor);
       deckMask=merge([deckMask,...acceptedMajor.flatMap(item=>item.outlines.map(r=>intersect([[r.map(project)]],land)))].filter(p=>p.length));
       containsDeck=polygonTester(deckMask);
@@ -1434,8 +1437,6 @@ function buildTransport(data,options,terrain,progress,infrastructureApi,diagnost
     roadOnlyPoly=subtract(roadOnlyPoly,mergeLayer([original,principal.mask].filter(mask=>mask.length)));
     roadPoly=mergeLayer([roadOnlyPoly,railPoly,principal.mask].filter(mask=>mask.length));
     cutTerrain={...terrain,land:subtract(cutTerrain.land,principal.mask)};
-    const uncovered=subtract(land,roadPoly),greenMask=merge(cropped(green));
-    forest=intersect(uncovered,greenMask);bare=subtract(uncovered,greenMask);
     majorMetadata={...majorMetadata,enabled:true,applied:principal.count>0,method:'endpoint-grade-cut-and-fill',count:principal.count,
       terrainModified:principal.count>0,omitted:principal.omissions.length,omissions:principal.omissions,
       profiles:principal.accepted.map(({axis,sections})=>({sourceFeatureIds:axis.sourceFeatureIds,roadClass:axis.class,
@@ -1471,16 +1472,20 @@ function buildTransport(data,options,terrain,progress,infrastructureApi,diagnost
   }
   let staticBase=surfaceRoad?.parts??terrain.surfaces.slice();
   if((acceptedMajor.length||railPoly.length||principal)&&!regionalMetadata?.applied){
+    // A successful regional plan already computed its own ground cover.
+    if(principal){
+      const uncovered=subtract(land,roadPoly);
+      forest=intersect(uncovered,greenMask);bare=subtract(uncovered,greenMask);
+    }
     const cover=terrainCover(forest,bare,cutTerrain,progress);
     for(const index of [0,4,6])staticBase[index]=cover[index];
   }
-  if(principal?.support.faces.length)append(rail.support,principal.support);
-  if(rail.support.faces.length){append(rail.support,staticBase[0]);staticBase[0]=surfacePart(0,rail.support);}
+  if(rail.support.faces.length||principal?.support.faces.length)
+    staticBase[0]=surfacePart(0,joinMeshes([rail.support,principal?.support,staticBase[0]].filter(Boolean)));
   if(preview)progress('Triangulant carreteres i ferrocarrils…');
   if(!surfaceRoad)staticBase[3]=roadSurface(3,roadOnlyPoly,roadRise,terrain);
   if(principal?.part.faces.length){
-    const roads={vertices:[],faces:[]};append(roads,staticBase[3]);append(roads,principal.part);
-    staticBase[3]=surfacePart(3,roads);
+    staticBase[3]=surfacePart(3,joinMeshes([staticBase[3],principal.part]));
   }
   staticBase[8]=rail.part;
   preview?.parts('transport',[...staticBase,...bridges.map(bridge=>({...CATEGORIES[bridge.category],...bridge.mesh}))],proj);
@@ -1938,7 +1943,7 @@ export function updateBuildings(previous,layer={},changes={},progress=()=>{},pre
     const bridgeKey=JSON.stringify(pierBuildings);
     if(ctx.bridgeCache?.key!==bridgeKey){
       progress('Connectant viaductes i situant pilars…');
-      const roads={vertices:[],faces:[]},rails={vertices:[],faces:[]};append(roads,ctx.staticBase[3]);append(rails,ctx.staticBase[8]);const stats=[],failures=[];
+      const roads=[ctx.staticBase[3]],rails=[ctx.staticBase[8]],stats=[],failures=[];
       for(const [index,bridge] of ctx.bridges.entries()){
         preview?.stage('buildings','Completant els suports de les vies amb els edificis…',index,ctx.bridges.length);
         try{
@@ -1949,17 +1954,17 @@ export function updateBuildings(previous,layer={},changes={},progress=()=>{},pre
         if(ctx.infrastructureApi){
           const united=measure('bridge.union',()=>uniteMaterials({parts:pieces.map(p=>({...p,...CATEGORIES[bridge.category]}))},ctx.infrastructureApi),{id:bridge.id,pieces:pieces.length});
           connectedComponents=0;
-          for(const part of united.parts){connectedComponents+=auditPart(part).components;append(bridge.railway?rails:roads,part);}
+          for(const part of united.parts){connectedComponents+=auditPart(part).components;(bridge.railway?rails:roads).push(part);}
         }
-        else for(const part of pieces)append(bridge.railway?rails:roads,part);
+        else (bridge.railway?rails:roads).push(...pieces);
         stats.push({id:bridge.id,mainRoad:bridge.mainRoad,kind:bridge.mainRoad?'major-road-envelope':'mapped-bridge',generatedSurfaceAdjustmentMM:bridge.generatedSurfaceAdjustmentMM,railway:bridge.railway,surfaceRiseMM:bridge.surfaceRise,piers:support.piers,omittedPiers:support.omitted,spacingMM:support.spacing,maxSpanMM:support.maxSpanMM,maxUnsupportedSpanMM:support.maxUnsupportedSpanMM,unsupportedSpans:support.unsupportedSpans,auxiliaryPiers:support.auxiliaryPiers,layoutBasis:bridge.layout?'project span layout, aligned approximately to mapped axis':'procedural print supports',approaches:bridge.approaches.plans.map(p=>({lengthMM:p.length,initialGrade:p.grade,finalGrade:p.endGrade,startWidthMM:p.startWidthMM,endWidthMM:p.endWidthMM,targetFeatureIds:p.targetFeatureIds,routingRepairs:p.routingRepairs,sections:p.sections})),unconnectedEnds:bridge.approaches.missed,connectedComponents,estimated:true});
         }catch(error){
           // Keep an auditable deck as a partial result and report lost supports.
-          if(!auditPart(bridge.mesh).errors.length)append(bridge.railway?rails:roads,bridge.mesh);
+          if(!auditPart(bridge.mesh).errors.length)(bridge.railway?rails:roads).push(bridge.mesh);
           failures.push({id:bridge.id,mainRoad:bridge.mainRoad,error:error.message});
         }
       }
-      ctx.bridgeCache={key:bridgeKey,roads:{...CATEGORIES[3],vertices:new Float32Array(roads.vertices),faces:new Uint32Array(roads.faces)},railways:{...CATEGORIES[8],vertices:new Float32Array(rails.vertices),faces:new Uint32Array(rails.faces)},stats,failures};
+      ctx.bridgeCache={key:bridgeKey,roads:surfacePart(3,joinMeshes(roads)),railways:surfacePart(8,joinMeshes(rails)),stats,failures};
     }
     ctx.base[3]=ctx.bridgeCache.roads;ctx.base[8]=ctx.bridgeCache.railways;
     for(const failure of ctx.bridgeCache.failures)ctx.warnings.push(`Pont ${failure.id} amb geometria parcial o omesa. ${failure.error}`);

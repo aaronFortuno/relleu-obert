@@ -2,6 +2,24 @@
 
 ## RO-065 — Rendiment del motor
 
+2026-12-18 · v0.25.13. El motor preselecciona els obstacles de cada pilar i els contorns que poden solapar-se amb un tram de calçada. Manté la intersecció de polígons quan hi pot haver un contacte ambigu. Evita retallar els triangles interiors contra el rectangle de la peça, reutilitza la màscara verda i munta els paviments i els suports amb menys còpies.
+
+Comparació amb `0bb128c` (v0.25.12). Medianes de tres processos Node 24 per lloc i versió, amb les mateixes dades locals descrites a continuació. Model complet de 150 × 150 mm, detall Equilibrat (64), exageració ×1,5, densitat 2,5, perfils suaus i túnels. Sense descàrregues, visor ni laminació. Els temps parcials corresponen a fases seleccionades de la generació.
+
+| Retall | Pla de vies (ms) | Malla regional (ms) | Pilars (ms) | Unió de sòlids dels ponts (ms) | Generació (ms) | Pic del procés (MiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| Nus del Llobregat, 1 km | 1.273 → 505 | 5.074 → 4.197 | 2.276 → 150 | 213 → 206 | 11.760 → 7.366 | 228 → 216 |
+| Rajadell, 1,5 km | 1.897 → 742 | 6.010 → 5.040 | 157 → 25 | 221 → 192 | 12.265 → 8.907 | 273 → 255 |
+
+En les dotze execucions coincideixen, per lloc, les empremtes de vèrtexs i cares de les vies, del terreny inicial, del model per capes, de l’agrupació en un material i de l’edició amb pinzell. També coincideixen els registres de perfils, connexions, pilars i omissions. El Llobregat conserva 749.352 triangles, 29 estructures, 43 pilars i 50 enllaços. Rajadell conserva 803.120 triangles, 4 estructures, 11 pilars i 6 enllaços. Tots dos mantenen dues connexions de boca de túnel.
+
+**Revisió pendent de RO-033 i RO-052.** Les incidències següents també apareixen a la versió de referència. Els identificadors corresponen a aquests retalls.
+
+- Llobregat. Dels vuit extrems sense transició, cinc corresponen a la vora, inclòs l’accés exterior del pont 0023. A `proc-bridge-0004` falta un enllaç suau i una continuació compatible. A `proc-bridge-0028` falta una altra continuació compatible. Els ponts 0003 i 0005 tenen dos components cadascun. Els 0003, 0005, 0006, 0007 i 0009 acumulen set llums de 12,75 a 15,08 mm, per sobre de l’objectiu de 10 mm.
+- Rajadell. Dos extrems tallats a la vora, cap altre enllaç omès i cap llum per sobre de l’objectiu. L’estructura `ifc-132561` té 15 components. Cal comprovar-ne el contacte amb la resta del model abans de concloure si hi ha peces soltes.
+
+Reproducció amb `node --max-old-space-size=256 --max-semi-space-size=4 scripts/benchmark-engine.mjs llobregat balanced` i el mateix comandament amb `rajadell balanced`. El camp `transport.review` identifica els extrems a revisar, els components i les llums llargues. Les comparacions de temps són locals i corresponen a aquesta sèrie de proves.
+
 2026-12-18 · v0.25.12. El retall del Model complet preselecciona els polígons i els anells interiors per columna i després per fila. Manté l’ordre original i un marge conservador en els contactes. Si la cel·la retallada conté un sol polígon íntegrament dins d’un triangle, s’estalvia tornar a tallar-lo per la diagonal.
 
 Comparació amb `e81ab24` (v0.25.11). Medianes de tres processos Node 24 per cas i versió, alternant l’ordre. Peces de 150 mm, resolució de control 24, exageració ×1,5, densitat 1. La fase `terrain.surfaces` mesura la primera coberta. La generació inclou els retalls posteriors de vies i edificis, sense xarxa, visor ni laminació.

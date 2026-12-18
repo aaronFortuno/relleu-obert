@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-18** amb la v0.25.12. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-18** amb la v0.25.13. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -33,7 +33,7 @@ v0.25.11 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](..
 
 ### RO-065 — Rendiment del motor
 
-v0.25.12 · [Comparativa de superfícies](arxiu/HISTORIAL.md#ro-065--rendiment-del-motor). Pendent de contrastar al navegador les esperes del Model complet, el pinzell en un bosc dens i el canvi de font d’edificis amb ponts. Següent pas proposat: aïllar el cost de les vies al nus del Llobregat, on el retall més ràpid té poc efecte sobre el temps total.
+v0.25.13 · [Comparativa de vies i superfícies](arxiu/HISTORIAL.md#ro-065--rendiment-del-motor). A igual geometria, la mediana de generació baixa un 37 % al nus del Llobregat i un 27 % a Rajadell. Pendent de contrastar al navegador les esperes del Model complet, el pinzell en un bosc dens i el canvi de font d’edificis amb ponts. El cost principal continua sent muntar el paviment i reconstruir la coberta del terreny.
 
 ### RO-046 — Catàleg de llocs recomanats
 
@@ -126,6 +126,8 @@ Al Guggenheim, el control de malla recupera els dos sentits del pas inferior i e
 Rasant de la v0.23.41 acceptada provisionalment per l’usuari a l’enllaç de l’Eix Transversal amb la C-37. Queden dos retalls de contrast, la comprovació al laminador i els ramals en una xarxa densa. [Controls i observacions](RO-051-PERFILS-VIARIS.md#rasant-prioritària-amb-tall-i-reblert)
 
 ### RO-052 — Continuïtat i amplada del traçat viari
+
+La comparativa de la v0.25.13 localitza tres extrems sense enllaç suau al nus del Llobregat, a banda dels talls a la vora. Aïllar-los i revisar les estructures amb més d’un component abans de canviar el traçat. [Diagnòstic reproduïble](arxiu/HISTORIAL.md#ro-065--rendiment-del-motor)
 
 **P1.** Revisar el model complet de l’Hospitalet quan reapareguin discontinuïtats entre ramals i passos a diferent nivell. El cupó del ramal conserva les calçades inferiors i el model complet encara presenta interferències. [Mesures i reproducció](RO-052-CONTINUITAT.md#talls-locals-sota-els-taulers-v02319)
 

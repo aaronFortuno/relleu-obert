@@ -55,24 +55,30 @@ function intersectsFootprint(part,triangles,footprint){
 // A Boolean can split off a piece of a shared face. After Float32 conversion
 // its vertices may straddle the original plane by at most a few ulps.
 function coplanarAtFloatPrecision(part,component){
-  const ids=new Set(component.flatMap(t=>Array.from(part.faces.subarray(t*3,t*3+3))));
-  const points=[...ids].map(i=>part.vertices.subarray(i*3,i*3+3));
-  const delta=(a,b)=>Array.from(b,(v,i)=>v-a[i]);
-  const norm=p=>Math.hypot(...p);
-  let origin=points[0],axis=[0,0,0],length=0;
-  for(const a of points)for(const b of points){
-    const line=delta(a,b),span=norm(line);
-    if(span>length){origin=a;axis=line;length=span;}
+  const ids=new Set(),v=part.vertices;
+  for(const t of component)for(let k=0;k<3;k++)ids.add(part.faces[t*3+k]*3);
+  const points=[...ids];
+  // Keep the original first-longest tie break. The reverse pair has the
+  // same length, so only one half of the distance matrix is needed.
+  let origin=points[0],dx=0,dy=0,dz=0,length=0,scale=1;
+  for(let i=0;i<points.length;i++){
+    const a=points[i];
+    scale=Math.max(scale,Math.abs(v[a]),Math.abs(v[a+1]),Math.abs(v[a+2]));
+    for(let j=i+1;j<points.length;j++){
+      const b=points[j],x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2];
+      const span=Math.hypot(x,y,z);
+      if(span>length){origin=a;dx=x;dy=y;dz=z;length=span;}
+    }
   }
-  let normal=[0,0,0],area=0;
-  const offsets=points.map(p=>delta(origin,p));
-  for(const [x,y,z] of offsets){
-    const candidate=[axis[1]*z-axis[2]*y,axis[2]*x-axis[0]*z,axis[0]*y-axis[1]*x];
-    const size=norm(candidate);
-    if(size>area){normal=candidate;area=size;}
+  const ox=v[origin],oy=v[origin+1],oz=v[origin+2];
+  let nx=0,ny=0,nz=0,area=0;
+  for(const i of points){
+    const x=v[i]-ox,y=v[i+1]-oy,z=v[i+2]-oz;
+    const a=dy*z-dz*y,b=dz*x-dx*z,c=dx*y-dy*x,size=Math.hypot(a,b,c);
+    if(size>area){nx=a;ny=b;nz=c;area=size;}
   }
-  const tolerance=Math.max(1,...points.flatMap(p=>Array.from(p,Math.abs)))*2**-23;
-  return offsets.every(p=>Math.abs(p.reduce((sum,v,i)=>sum+v*normal[i],0))<=area*tolerance);
+  const tolerance=scale*2**-23;
+  return points.every(i=>Math.abs((v[i]-ox)*nx+(v[i+1]-oy)*ny+(v[i+2]-oz)*nz)<=area*tolerance);
 }
 
 // Remove only closed remnants that lie in a plane. Float32 roundoff is
