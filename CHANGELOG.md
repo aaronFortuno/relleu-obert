@@ -1,5 +1,9 @@
 # Canvis
 
+## v0.25.12 — 2026-12-18
+
+- El Model complet retalla més ràpidament les superfícies de terreny, aigua, vegetació, vies i edificis. A cada franja només processa els contorns que hi poden arribar i conserva els patis i els límits de les peces.
+
 ## v0.25.11 — 2026-12-18
 
 - Generació més ràpida del terreny i dels boscos, especialment en editar arbres amb el pinzell. L’agrupació per materials també necessita menys còpies de les malles.

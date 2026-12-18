@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-18** amb la v0.25.11. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-18** amb la v0.25.12. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -33,7 +33,7 @@ v0.25.11 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](..
 
 ### RO-065 — Rendiment del motor
 
-v0.25.11 · [Comparativa local](arxiu/HISTORIAL.md#ro-065--rendiment-del-motor). Pendent de contrastar al navegador la resposta del pinzell en un bosc dens i el canvi de font d’edificis amb ponts. A Rajadell encara pesa molt el retall de superfícies amb vores complexes.
+v0.25.12 · [Comparativa de superfícies](arxiu/HISTORIAL.md#ro-065--rendiment-del-motor). Pendent de contrastar al navegador les esperes del Model complet, el pinzell en un bosc dens i el canvi de font d’edificis amb ponts. Següent pas proposat: aïllar el cost de les vies al nus del Llobregat, on el retall més ràpid té poc efecte sobre el temps total.
 
 ### RO-046 — Catàleg de llocs recomanats
 

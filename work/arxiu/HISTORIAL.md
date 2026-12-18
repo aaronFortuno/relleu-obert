@@ -2,6 +2,30 @@
 
 ## RO-065 — Rendiment del motor
 
+2026-12-18 · v0.25.12. El retall del Model complet preselecciona els polígons i els anells interiors per columna i després per fila. Manté l’ordre original i un marge conservador en els contactes. Si la cel·la retallada conté un sol polígon íntegrament dins d’un triangle, s’estalvia tornar a tallar-lo per la diagonal.
+
+Comparació amb `e81ab24` (v0.25.11). Medianes de tres processos Node 24 per cas i versió, alternant l’ordre. Peces de 150 mm, resolució de control 24, exageració ×1,5, densitat 1. La fase `terrain.surfaces` mesura la primera coberta. La generació inclou els retalls posteriors de vies i edificis, sense xarxa, visor ni laminació.
+
+| Retall | Edificis | Triangles | Superfícies (ms) | Generació (ms) | Pic del procés (MiB) |
+|---|---:|---:|---:|---:|---:|
+| Rajadell | 16 | 300.640 | 1.249 → 620 | 4.315 → 2.734 | 326 → 326 |
+| L’Hospitalet, trama urbana de 600 m | 862 | 157.812 | 949 → 431 | 4.367 → 3.001 | 318 → 310 |
+| L’Hospitalet, nus del Llobregat d’1 km | 9 | 272.680 | 698 → 472 | 4.988 → 5.032 | 286 → 361 |
+
+En tots tres casos coincideixen les empremtes de vèrtexs i cares del terreny inicial, del model final per capes, de l’agrupació en un material i de l’edició amb pinzell. Al nus viari el temps total és pràcticament igual i cal vigilar el pic de memòria. La prova independent de graella adaptativa contrasta les malles byte a byte amb el retall exhaustiu.
+
+Reproducció amb `node scripts/benchmark-engine.mjs rajadell`, `hospitalet` o `llobregat`. El primer usa la mostra local. Els altres llegeixen les tessel·les 14/8288/6120 i 14/8285/6121, respectivament, a `output/ro-065/{z}-{x}-{y}.{pbf,webp}` (fora de Git). Fonts de la prova: [OpenFreeMap](https://tiles.openfreemap.org/planet) amb dades © OpenStreetMap, ruta `planet/20261214_190122_pt/{z}/{x}/{y}.pbf` descomprimida, i [Mapterhorn](https://tiles.mapterhorn.com/) amb `{z}/{x}/{y}.webp`. Els informes antics orienten la selecció. Les dades són les mateixes per a les dues versions, sense reproduir les peticions externes d’aquells informes.
+
+Control addicional amb l’argument `balanced`, resolució 64, perfils suaus, túnels, edificis a l’altura de la font i densitat 2,5. Una passada per versió, Node amb `--max-old-space-size=192 --max-semi-space-size=4`. Els temps són orientatius perquè hi havia poca memòria disponible. No s’han de comparar directament amb les medianes anteriors.
+
+| Retall | Triangles | Superfícies (ms) | Generació (ms) |
+|---|---:|---:|---:|
+| Rajadell | 803.120 | 7.264 → 1.449 | 46.693 → 22.927 |
+| L’Hospitalet, trama urbana | 456.590 | 4.834 → 979 | 32.675 → 15.118 |
+| L’Hospitalet, nus del Llobregat | 749.352 | 2.522 → 1.076 | 38.048 → 24.918 |
+
+També coincideixen les quatre empremtes de malla de cada retall en detall Equilibrat. Al nus viari el pic del procés en aquesta passada ha baixat de 241 a 225 MiB. La pujada de la prova de resolució 24 no es reprodueix aquí.
+
 2026-12-18 · v0.25.11. Els triangles simples s’extrudeixen directament, les capçades comparteixen la topologia i el pinzell reaprofita l’índex de posicions ocupades. El terreny només retalla les cel·les amb vores i el Relleu pur reutilitza les mostres de la fila anterior. Les agrupacions reserven els buffers finals d’una sola vegada.
 
 Medianes de tres execucions en processos independents amb Node 24, comparades amb la v0.25.10. Repetir amb `node scripts/benchmark-engine.mjs rajadell` o substituir l’últim argument pel cas de la taula. Només Rajadell usa cartografia real local, amb 150 mm de costat i resolució 24. Generació sense descàrrega, visor ni laminació. Pic de memòria resident de tot el procés, incloses l’agrupació i l’edició.

@@ -1,10 +1,13 @@
 // Run one case per process to isolate the peak RSS. No network, UI or slicer.
+// Optional "balanced" uses the workshop's 64-cell landscape and grade-first roads.
+// Urban cases read the local OpenFreeMap and Mapterhorn tiles listed in RO-065.
 import {createHash} from 'node:crypto';
 import {buildModel,updateVegetation} from '../src/geometry.js';
 import {groupMaterials} from '../src/materials.js';
 
 const mode=process.argv[2]??'terrain';
-if(!['terrain','forest','mixed','pure','rajadell'].includes(mode))throw Error('Use terrain, forest, mixed, pure or rajadell');
+const urban={hospitalet:{center:[41.367,2.12],km:.6},llobregat:{center:[41.34939009213758,2.057431004869321],km:1}};
+if(!['terrain','forest','mixed','pure','rajadell',...Object.keys(urban)].includes(mode))throw Error('Unknown benchmark');
 const extent=.018,side=65,bbox=[0,0,extent,extent];
 const localDEM={width:side,height:side,epsg:4326,pixelIsArea:false,metadata:{},
   affine:[extent/(side-1),0,0,0,extent/(side-1),0],
@@ -31,21 +34,37 @@ if(mode==='pure'){
   options.pureRelief=true;
   options.resolution=384;
 }
-if(mode==='rajadell'){
+if(mode==='rajadell'||urban[mode]){
   const {readFile}=await import('node:fs/promises');
   const {default:decode,init}=await import('@jsquash/webp/decode.js');
-  const {loadRegion}=await import('../src/sources.js');
+  const {loadRegion,tileList,readVector}=await import('../src/sources.js');
   const {decodeDEMTile}=await import('../src/dem-decoder.js');
   const {default:Module}=await import('manifold-3d');
   await init(await WebAssembly.compile(await readFile('node_modules/@jsquash/webp/codec/dec/webp_dec.wasm')));
   api=await Module();api.setup();
-  const prior=globalThis.fetch;
-  try{
-    globalThis.fetch=async url=>new Response(await readFile(new URL('../public/'+String(url).replace(/^\.\//,''),import.meta.url)));
-    data=await loadRegion({sample:'eix-diagonal',buildingSource:'osm',
-      decodeElevation:async(blob,tile)=>decodeDEMTile(await blob.arrayBuffer(),tile,decode)});
-  }finally{globalThis.fetch=prior;}
+  if(urban[mode]){
+    const {physicalBBox}=await import('../src/selection.js');
+    const {center,km}=urban[mode],bbox=physicalBBox(center,km,km);
+    data={meta:{bbox},features:[],dem:[]};
+    for(const tile of tileList(bbox)){
+      const {z,x,y}=tile,file=`output/ro-065/${z}-${x}-${y}`;
+      data.features.push(...readVector(await readFile(file+'.pbf'),tile));
+      data.dem.push(await decodeDEMTile(await readFile(file+'.webp'),tile,decode));
+    }
+  }else{
+    const prior=globalThis.fetch;
+    try{
+      globalThis.fetch=async url=>new Response(await readFile(new URL('../public/'+String(url).replace(/^\.\//,''),import.meta.url)));
+      data=await loadRegion({sample:'eix-diagonal',buildingSource:'osm',
+        decodeElevation:async(blob,tile)=>decodeDEMTile(await blob.arrayBuffer(),tile,decode)});
+    }finally{globalThis.fetch=prior;}
+  }
   options={size:150,widthMM:150,heightMM:150,resolution:24,trees:true,density:1,exaggeration:1.5};
+}
+if(process.argv[3]==='balanced'){
+  if(!(mode==='rajadell'||urban[mode]))throw Error('Use a geographic case for balanced detail');
+  Object.assign(options,{resolution:64,surfaceRoads:'grade-first',streams:true,streamWidth:1,
+    majorRoads:true,smoothProfiles:true,estimatedTunnels:true,buildingMode:'source',density:2.5});
 }
 const start=performance.now();
 let surface;
@@ -64,7 +83,8 @@ const digest=parts=>{
   for(const p of parts)hash.update(p.id).update(p.vertices).update(p.faces);
   return hash.digest('hex').slice(0,20);
 };
-console.log(JSON.stringify({mode,triangles:model.triangles,trees:model.treeCount,build:Math.round(built-start),
+console.log(JSON.stringify({mode,resolution:options.resolution,triangles:model.triangles,buildings:model.buildingCount,trees:model.treeCount,build:Math.round(built-start),
   surfaces:surface===undefined?null:Math.round(surface),group:Math.round(merged-built),brush:Math.round(end-merged),
   rssMiB:Math.round(process.resourceUsage().maxRSS/1024),
+  terrain:model.context?.terrain?.surfaces&&digest(model.context.terrain.surfaces),
   original:digest(model.categories),grouped:digest(grouped.parts),edited:edited&&digest(edited.categories)}));

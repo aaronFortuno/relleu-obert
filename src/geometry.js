@@ -24,6 +24,7 @@ import {validWaterwayDetail,filterWaterwayLines,filterWaterwayAreas} from './rel
 import {CATEGORIES,groupMaterials,joinMeshes} from './materials.js';
 import {PatchMesh,appendTrianglePatch} from './patch-mesh.js';
 import {polygonTester} from './polygon-index.js';
+import {clipBands,withinTriangle} from './clip-bands.js';
 import {lineBuffer} from './roads.js';
 import {isRailway,isInactiveRailway,railwayOptions,railwayWidthMetres} from './railways.js';
 import {surfaceRailAxes,railwaySections,corridorPatches} from './railway-surface.js';
@@ -161,7 +162,7 @@ function* terrainPatches(polys,width,heightMM,res,grid){
   // sides of grid-aligned edges and the boundaries of holes.
   const boundary=boundaryCells(polys,nx,ny,grid?.indexX??(x=>x*res/width),grid?.indexY??(y=>y*res/heightMM),
     j=>grid?grid.y[j]:j*heightMM/res,i0,i1,j0,j1);
-  let contains;
+  let contains,selectColumn;
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
     const x=grid?grid.x[i]:i*width/res,y=grid?grid.y[j]:j*heightMM/res;
     const x1=grid?grid.x[i+1]:(i+1)*width/res,y1=grid?grid.y[j+1]:(j+1)*heightMM/res;
@@ -171,9 +172,17 @@ function* terrainPatches(polys,width,heightMM,res,grid){
       if(contains([(x+x1)/2,(y+y1)/2]))for(const tri of tris)yield [tri];
       continue;
     }
-    columns[i]??=intersect(polys,[[[[x,0],[x1,0],[x1,heightMM],[x,heightMM],[x,0]]]]);
-    const candidates=intersect(columns[i],[[[[x,y],[x1,y],[x1,y1],[x,y1],[x,y]]]]);
+    if(!columns[i]){
+      selectColumn??=clipBands(polys,0);
+      const strip=intersect(selectColumn(x,x1),[[[[x,0],[x1,0],[x1,heightMM],[x,heightMM],[x,0]]]]);
+      columns[i]=clipBands(strip,1);
+    }
+    const candidates=intersect(columns[i](y,y1),[[[[x,y],[x1,y],[x1,y1],[x,y1],[x,y]]]]);
     if(!candidates.length)continue;
+    if(candidates.length===1&&withinTriangle(candidates[0][0],x,y,x1,y1)){
+      yield candidates[0];
+      continue;
+    }
     for(const tri of tris)yield* intersect(candidates,[[tri]]);
   }
 }
