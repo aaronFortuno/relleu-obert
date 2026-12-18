@@ -17,8 +17,8 @@ export function recoveryView(element){
   sun.position.set(-3,-4,6);
   scene.add(sun,new T.HemisphereLight(0xffffff,0xdfebdb,1.8));
   const top=new T.Plane(new T.Vector3(0,0,1)),bottom=new T.Plane(new T.Vector3(0,0,-1));
-  const upper=new T.Group(),lower=new T.Group(),plane=new T.Group();
-  scene.add(upper,lower,plane);
+  const upper=new T.Group(),lower=new T.Group(),plane=new T.Group(),filtered=new T.Group();
+  scene.add(upper,lower,plane,filtered);
   let size,center,mode='angle';
   const draw=()=>renderer.render(scene,camera);
   orbit.addEventListener('change',draw);
@@ -43,7 +43,24 @@ export function recoveryView(element){
       .normalize().multiplyScalar(3*radius).add(center);
     orbit.update();fit();
   }
+  function showFiltered(parts,z,scale){
+    if(!parts&&upper.visible)return;
+    for(const obj of filtered.children)obj.geometry.dispose();
+    filtered.clear();
+    upper.visible=!parts;
+    if(parts){
+      filtered.position.z=z;
+      filtered.scale.setScalar(100/scale);
+      for(const {index,positions} of parts){
+        const geometry=new T.BufferGeometry();
+        geometry.setAttribute('position',new T.BufferAttribute(positions,3));
+        filtered.add(new T.Mesh(geometry,upper.children[index].material));
+      }
+    }
+    draw();
+  }
   function load({min,max,parts,provenance}){
+    showFiltered(null);
     for(const group of [upper,lower,plane]){
       for(const obj of group.children){obj.geometry.dispose();obj.material.dispose();}
       group.clear();
@@ -68,7 +85,7 @@ export function recoveryView(element){
     plane.add(line,sheet);
     angle('angle');
   }
-  return {load,angle,update(z,ghost){
+  return {load,angle,showFiltered,update(z,ghost){
     top.constant=-z;bottom.constant=z;plane.position.z=z;
     lower.visible=plane.visible=ghost;draw();
   }};

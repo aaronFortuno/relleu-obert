@@ -1,4 +1,5 @@
 import {clipUpper} from './recovery-cut.js';
+import {analyzeIslands,selectIslands} from './recovery-islands.js';
 import {unzipSync,zipSync,strFromU8} from 'fflate';
 import {binarySTL} from './export.js';
 
@@ -87,11 +88,11 @@ export async function readPlate(files){
 
 // Input and output use millimetres. Keep X/Y in the same frame for ALL
 // materials, including those which begin entirely above the cutting plane.
-export function recoverPlate(api,plate,height,percent=100,progress=()=>{}){
+function cutPlate(api,plate,height,percent,progress,collect){
   if(!Number.isFinite(percent)||percent<1||percent>1000)throw Error('range');
   const scale=percent/100,z=plate.min[2]+height/scale;
   if(!Number.isFinite(height)||height<=0||z>=plate.max[2])throw Error('range');
-  const files={},names=[],label=String(Number(height.toFixed(3)))+'mm';
+  const label=String(Number(height.toFixed(3)))+'mm';
   let onBed=false;
   for(const [i,part] of plate.parts.entries()){
     if(part.top<=z)continue;
@@ -102,11 +103,39 @@ export function recoverPlate(api,plate,height,percent=100,progress=()=>{}){
       if(cut.area>0)onBed=true;
       const stem=part.name.slice(0,-4).replace(/[^\p{L}\d._ -]/gu,'_').slice(0,90);
       const name=(i+1)+'-'+stem+'-'+label+'.stl';
-      files[name]=binarySTL(cut);
-      names.push(name);
+      collect(name,i,cut);
     }catch(error){throw Object.assign(Error(error.message==='complex'?'complex':'mesh'),{part:part.name});}
   }
-  if(!names.length||!onBed)throw Error('empty');
+  if(!onBed)throw Error('empty');
+  return label;
+}
+
+function pack(files,label){
+  const names=Object.keys(files);
   return names.length===1?{bytes:files[names[0]],filename:names[0],count:1}:
     {bytes:zipSync(files,{level:1}),filename:'relleu-obert-'+label+'.zip',count:names.length};
+}
+
+export function prepareIslands(api,plate,height,percent=100,progress=()=>{}){
+  const parts=[];
+  const label=cutPlate(api,plate,height,percent,progress,(name,index,cut)=>{
+    parts.push({name,index,positions:cut.vertices});
+  });
+  return {...analyzeIslands(api,parts),label};
+}
+
+export function packIslands(analysis,minimum){
+  const {parts,kept,removed}=selectIslands(analysis,minimum);
+  const files={};
+  for(const {name,positions} of parts){
+    files[name]=binarySTL({vertices:positions,faces:Uint32Array.from({length:positions.length/3},(_,i)=>i)});
+  }
+  return {...pack(files,analysis.label+'-'+minimum+'mm2'),kept,removed};
+}
+
+export function recoverPlate(api,plate,height,percent=100,progress=()=>{},minimum=0){
+  if(minimum!==0)return packIslands(prepareIslands(api,plate,height,percent,progress),minimum);
+  const files={};
+  const label=cutPlate(api,plate,height,percent,progress,(name,index,cut)=>{files[name]=binarySTL(cut);});
+  return pack(files,label);
 }

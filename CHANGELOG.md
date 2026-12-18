@@ -1,5 +1,10 @@
 # Canvis
 
+## v0.25.16 — 2026-12-18
+
+- Al recuperador pots descartar les peces aïllades que tinguin poca superfície per enganxar. El mínim es tria en mm² i el visor mostra quines peces es conservaran abans de descarregar.
+- El filtre agrupa els elements units encara que siguin de materials diferents. Els arbres i els edificis units a la muntanya es mantenen. Per defecte el filtre està desactivat.
+
 ## v0.25.15 — 2026-12-18
 
 - A «Extres → Recupera una impressió» pots obrir el fitxer `.gcode` o `.gcode.3mf` de la impressió i indicar l’última capa sencera. El recuperador llegeix l’alçada de cada capa i calcula el tall, fins i tot si el gruix varia.

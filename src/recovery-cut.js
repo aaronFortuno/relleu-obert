@@ -2,7 +2,7 @@ import earcut from 'earcut';
 
 // Clip the STL directly. Rebuilding the whole model as a Boolean solid
 // can simplify thin shells and alter the surfaces we want to keep.
-function checkClosed(positions){
+export function checkClosed(positions,joinFaces){
   // Cancel opposite oriented edges using their exact Float32 endpoints.
   // Store offsets instead of allocating string keys for millions of edges.
   const bits=new Uint32Array(positions.buffer,positions.byteOffset,positions.length);
@@ -21,6 +21,7 @@ function checkClosed(positions){
       const other=(ref-1)*3;
       if(same(i,end(other))&&same(j,other)){
         if(prev<0)heads[slot]=next[ref-1];else next[prev]=next[ref-1];
+        joinFaces?.(Math.floor(i/9),Math.floor(other/9));
         unmatched--;found=true;break;
       }
       prev=ref-1;

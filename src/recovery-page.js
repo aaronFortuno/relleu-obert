@@ -16,6 +16,42 @@ const format=new Intl.NumberFormat(locale,{maximumFractionDigits:2});
 const mm=value=>format.format(value)+' mm';
 const angles=document.querySelectorAll('[data-angle]');
 let worker,plate,view,busy=false;
+let filterTimer,filtered=false;
+function cutOptions(){
+  return {height:$('height').valueAsNumber,scale:$('scale').valueAsNumber,
+    minimum:$('filter').checked?$('minimum').valueAsNumber:0};
+}
+function canDownload(){
+  return valid()&&(!$('filter').checked||filtered);
+}
+function filterPreview(ok,thresholdChanged){
+  clearTimeout(filterTimer);
+  filterTimer=null;
+  filtered=false;
+  $('filter-count').textContent='';
+  $('filter-options').hidden=!$('filter').checked;
+  if(!thresholdChanged)view?.showFiltered(null);
+  if(!$('filter').checked)return;
+  $('download').disabled=true;
+  if(!ok||!$('minimum').value||!$('minimum').validity.valid)return;
+  $('filter-count').textContent=t.analyzing;
+  filterTimer=setTimeout(()=>{
+    filterTimer=null;
+    lock(true);
+    worker.postMessage({...cutOptions(),preview:true});
+  },350);
+}
+function showSelection({parts,kept,removed}){
+  const {height,scale}=cutOptions();
+  view?.showFiltered(parts,plate.min[2]+height*100/scale,scale);
+  let max=0;
+  for(const {positions:p} of parts)for(let i=2;i<p.length;i+=3)max=Math.max(max,p[i]);
+  $('outer').textContent=max?mm(max):'—';
+  $('materials').textContent=parts.length;
+  $('filter-count').textContent=kept?t.filtered.replace('{kept}',kept).replace('{removed}',removed):'';
+  $('status-line').textContent='';
+  filtered=kept>0;
+}
 let sliced=[];
 const selected=()=>sliced[$('plate-choice').value];
 function selectLayers(plates=[],name=''){
@@ -51,15 +87,21 @@ function layerControls(){
     t.left.replace('{n}',count-n)+' '+(plate?t.partial:t.needStl);
 }
 function lock(value){
+  if(value&&filterTimer){
+    clearTimeout(filterTimer);
+    $('filter-count').textContent='';
+  }
   busy=value;
   for(const id of ['open','start','open-gcode','remove-gcode','plate-choice'])$(id).disabled=busy;
   $('layer').disabled=busy||!selected();
   $('height').disabled=busy||(!plate&&!sliced.length);
   $('scale').disabled=busy||!plate;
   $('slider').disabled=busy||!plate||!!sliced.length;
-  $('download').disabled=busy||!valid();
+  $('filter').disabled=$('minimum').disabled=busy||!plate;
+  $('download').disabled=busy||!canDownload();
   $('ghost').disabled=busy||!valid();
   document.querySelector('main').setAttribute('aria-busy',String(value));
+  if(!busy&&filterTimer)filterPreview(valid());
 }
 function span(){return (plate.max[2]-plate.min[2])*$('scale').valueAsNumber/100;}
 function valid(){
@@ -69,7 +111,7 @@ function valid(){
   const h=$('height').valueAsNumber;
   return $('scale').value!==''&&$('scale').validity.valid&&$('height').validity.valid&&h>0&&h<span();
 }
-function update(){
+function update(event){
   layerControls();
   $('status-line').textContent=$('error').textContent='';
   if(!plate)return;
@@ -88,6 +130,7 @@ function update(){
   $('slider').value=ok?height:0;
   $('ghost').disabled=!ok;
   view?.update(z,ok&&$('ghost').checked);
+  filterPreview(ok,event?.target===$('minimum'));
 }
 function showAngle(mode){
   for(const btn of angles)btn.setAttribute('aria-pressed',String(btn.dataset.angle===mode));
@@ -96,6 +139,7 @@ function showAngle(mode){
 function display(loaded){
   if(plate)selectLayers();
   plate=loaded;
+  $('filter').checked=false;
   $('intro').hidden=true;
   $('scale').value='100';$('height').value='';$('ghost').checked=true;
   $('part-list').hidden=false;
@@ -175,7 +219,16 @@ function start(files){
   }
   next.onerror=()=>failed('invalid');
   next.onmessage=({data})=>{
-    if(data.type==='error')return failed(data.key,data.part);
+    if(data.type==='error'){
+      if(data.preview){
+        $('filter-count').textContent='';
+        if(data.key==='noIslands')showSelection({parts:[],kept:0});
+      }
+      return failed(data.key,data.part);
+    }
+    if(data.type==='islands'){
+      showSelection(data);lock(false);return;
+    }
     if(data.type==='loaded'){
       worker?.terminate();worker=next;display(data.plate);
       if(jobs.length)loadLayers(jobs[0]);
@@ -205,11 +258,19 @@ window.addEventListener('dragleave',event=>{if(!event.relatedTarget)document.bod
 window.addEventListener('drop',event=>{
   event.preventDefault();document.body.classList.remove('dragging');start([...event.dataTransfer.files]);
 });
-$('height').oninput=$('scale').oninput=$('ghost').onchange=update;
+$('height').oninput=$('scale').oninput=$('minimum').oninput=update;
+$('filter').onchange=()=>{
+  if(!$('filter').checked)worker.postMessage({clearIslands:true});
+  update();
+};
+$('ghost').onchange=()=>{
+  const {height,scale}=cutOptions();
+  view?.update(plate.min[2]+height*100/scale,$('ghost').checked);
+};
 $('slider').oninput=()=>{$('height').value=$('slider').value;update();};
 for(const btn of angles)btn.onclick=()=>showAngle(btn.dataset.angle);
 $('download').onclick=()=>{
-  if(!worker||busy||!valid())return;
+  if(!worker||busy||!canDownload())return;
   lock(true);$('error').textContent='';$('status-line').textContent=t.cutting;
-  worker.postMessage({height:$('height').valueAsNumber,scale:$('scale').valueAsNumber});
+  worker.postMessage(cutOptions());
 };

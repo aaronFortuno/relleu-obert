@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import Module from 'manifold-3d';
 import {zipSync,unzipSync} from 'fflate';
 import {binarySTL} from '../src/export.js';
-import {readPlate,recoverPlate} from '../src/print-recovery.js';
+import {readPlate,recoverPlate,prepareIslands,packIslands} from '../src/print-recovery.js';
 import {clipUpper} from '../src/recovery-cut.js';
 import {readLayers,layerHeight} from '../src/recovery-layers.js';
 import {signedVolume} from '../src/solid-audit.js';
@@ -77,7 +77,60 @@ test('An annular cut caps only the wall and keeps the central opening clear',asy
   const result=await load(recoverPlate(api,plate,7.5));
   checkCap(result.parts[0],84);
   assert.ok(Math.abs(volume(result.parts[0])-378)<1e-5);
+  const inside=await readPlate([file('small.stl',box(4,4,0,1,1,10))]);
+  plate.parts.push(inside.parts[0]);
+  const islands=prepareIslands(api,plate,7.5);
+  const selected=packIslands(islands,84);
+  assert.equal(selected.kept,1);assert.equal(selected.removed,1);
+  assert.throws(()=>packIslands(islands,85),/noIslands/);
   for(const s of [a,b,hole,frame])s.delete();
+});
+
+test('Filtering groups touching materials and discards disconnected details after the cut',async()=>{
+  const plate=await readPlate([
+    file('mountain.stl',box(0,0,0,10,10,6)),
+    file('house.stl',box(3,3,6,2,2,3)),
+    file('roof.stl',box(3.2,3.2,8.5,1,1,2)),
+    file('tree.stl',box(7,7,0,1,1,8)),
+    file('free.stl',box(0,0,6.1,1,1,2)),
+    file('tiny.stl',box(11,0,0,1,1,9)),
+    file('wall.stl',box(10,2,3,1,3,2)),
+  ]);
+  const cut=prepareIslands(api,plate,2);
+  assert.deepEqual(cut.limits.map(g=>g.area),[100,1,0]);
+  const result=packIslands(cut,10),out=await load(result);
+  assert.equal(result.kept,1);assert.equal(result.removed,2);
+  assert.equal(result.count,5);
+  assert.deepEqual(out.max,[11,10,8.5]);
+  assert.equal(out.parts[1].bottom,4);
+  assert.equal(packIslands(cut,1).count,6);
+  assert.throws(()=>packIslands(cut,101),/noIslands/);
+});
+
+test('Contact area is measured after scaling, across materials, without double counting overlaps',async()=>{
+  const plate=await readPlate([
+    file('a.stl',box(0,0,0,2,3,10)),file('b.stl',box(1,0,0,2,3,10)),
+    file('c.stl',box(3,0,0,1,3,10)),file('d.stl',box(4,3,0,1,1,10))
+  ]);
+  const cut=prepareIslands(api,plate,2,50);
+  assert.deepEqual(cut.limits.map(g=>g.area),[3,.25]);
+  assert.equal(packIslands(cut,3).count,3);
+  assert.throws(()=>packIslands(cut,3.1),/noIslands/);
+});
+
+test('Two peaks sharing a low base become separate only above the saddle',async()=>{
+  const plate=await readPlate([file('terrain.stl',box(0,0,0,10,10,8)),
+    file('peak.stl',box(13,0,0,1,1,8)),file('base.stl',box(0,0,0,14,10,2))]);
+  const [big,small]=plate.parts;
+  big.positions=Float32Array.from([...big.positions,...small.positions]);
+  plate.parts.splice(1,1);
+  const all=await load(recoverPlate(api,plate,1,100,undefined,10));
+  assert.equal(all.max[0],14);
+  const peak=await load(recoverPlate(api,plate,4,100,undefined,10));
+  assert.equal(peak.max[0],10);
+  checkCap(peak.parts[0],100);
+  const a=recoverPlate(api,plate,4),b=recoverPlate(api,plate,4,100,undefined,0);
+  assert.ok(Buffer.from(a.bytes).equals(b.bytes));
 });
 
 test('Several islands and a nearly coplanar ridge conserve volume across repeated cuts',async()=>{

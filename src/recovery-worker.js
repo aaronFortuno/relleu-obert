@@ -1,11 +1,13 @@
 import Module from 'manifold-3d';
 import wasmURL from 'manifold-3d/manifold.wasm?url';
-import {readPlate,recoverPlate} from './print-recovery.js';
+import {readPlate,recoverPlate,prepareIslands,packIslands} from './print-recovery.js';
+import {selectIslands} from './recovery-islands.js';
 import {readLayers} from './recovery-layers.js';
 
-let plate,api;
+let plate,api,analysis;
 self.onmessage=async({data})=>{
   try{
+    if(data.clearIslands){analysis=null;return;}
     if(data.gcode){
       try{
         const layers=await readLayers(data.gcode);
@@ -27,10 +29,24 @@ self.onmessage=async({data})=>{
       api=await Module({locateFile:()=>wasmURL});
       api.setup();
     }
-    const result=recoverPlate(api,plate,data.height,data.scale,
-      name=>self.postMessage({type:'progress',name}));
+    const progress=name=>self.postMessage({type:'progress',name});
+    if(data.minimum>0){
+      if(analysis?.height!==data.height||analysis?.scale!==data.scale){
+        analysis=null;
+        analysis=prepareIslands(api,plate,data.height,data.scale,progress);
+        analysis.height=data.height;analysis.scale=data.scale;
+      }
+      if(data.preview){
+        const {parts,kept,removed}=selectIslands(analysis,data.minimum);
+        const visible=parts.map(({index,positions})=>({index,positions:positions.slice()}));
+        self.postMessage({type:'islands',parts:visible,kept,removed},visible.map(p=>p.positions.buffer));
+        return;
+      }
+    }
+    const result=data.minimum>0?packIslands(analysis,data.minimum):
+      recoverPlate(api,plate,data.height,data.scale,progress);
     self.postMessage({type:'ready',...result},[result.bytes.buffer]);
   }catch(error){
-    self.postMessage({type:'error',key:error.message,part:error.part});
+    self.postMessage({type:'error',key:error.message,part:error.part,preview:data.preview});
   }
 };
