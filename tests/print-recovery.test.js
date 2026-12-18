@@ -5,6 +5,7 @@ import {zipSync,unzipSync} from 'fflate';
 import {binarySTL} from '../src/export.js';
 import {readPlate,recoverPlate} from '../src/print-recovery.js';
 import {clipUpper} from '../src/recovery-cut.js';
+import {readLayers,layerHeight} from '../src/recovery-layers.js';
 import {signedVolume} from '../src/solid-audit.js';
 
 const api=await Module();api.setup();
@@ -17,6 +18,14 @@ function box(x,y,z,w,h,d){
 }
 const file=(name,bytes)=>new File([bytes],name);
 const load=async result=>readPlate([file(result.filename,result.bytes)]);
+test('Last complete layer cuts the same aligned solids as a manual measurement',async()=>{
+  const plate=await readPlate([file('a.stl',box(0,0,0,5,10,1)),file('b.stl',box(5,0,0,3,10,1))]);
+  const [job]=await readLayers(file('example.gcode',[.2,.36,.48,.6,.8,1].map(z=>';LAYER_CHANGE\n;Z:'+z).join('\n')));
+  const automatic=unzipSync(recoverPlate(api,plate,layerHeight(job,3)).bytes);
+  const manual=unzipSync(recoverPlate(api,plate,.48).bytes);
+  assert.deepEqual(Object.keys(automatic),Object.keys(manual));
+  for(const name of Object.keys(automatic))assert.ok(Buffer.from(automatic[name]).equals(manual[name]));
+});
 function volume(p){
   return signedVolume(p.positions,Uint32Array.from({length:p.positions.length/3},(_,i)=>i));
 }

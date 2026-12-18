@@ -33,7 +33,7 @@ v0.25.11 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](..
 
 ### RO-066 — Recuperar una impressió interrompuda
 
-v0.25.14 · [Tall horitzontal i recuperació del projecte](arxiu/HISTORIAL.md#ro-066--recuperar-una-impressió-interrompuda). Pendent de comprovar al laminador les bases i les illes d’una reparació real, i de validar l’encaix físic amb la darrera capa completa.
+v0.25.15 · [Tall manual o per capa del G-code](arxiu/HISTORIAL.md#ro-066--recuperar-una-impressió-interrompuda). Pendent de comprovar al laminador l’adherència de les illes petites i els suports, i de validar l’encaix físic després de retirar la capa parcial.
 
 ### RO-065 — Rendiment del motor
 

@@ -3,7 +3,19 @@
 .recovery #parts:empty,.recovery #status-line:empty{display:none}
 .recovery #parts li{border-bottom:1px solid var(--line);padding:4px 0}
 .recovery #restore{color:var(--green)}
-.recovery #open{font-size:var(--ui-control);padding:9px}
+.recovery #open,.recovery #open-gcode{font-size:var(--ui-control);padding:9px}
+.recovery #part-list{font-size:var(--ui-control);margin:8px 0}
+.recovery #part-list summary{cursor:pointer;color:var(--green)}
+.recovery .layer-source,.recovery .layer-row{display:flex;align-items:center;gap:8px;color:var(--frame-ink);font-size:var(--ui-control)}
+.recovery .layer-source{margin-top:8px;justify-content:space-between}
+.recovery #gcode-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.recovery #remove-gcode{font-size:inherit;color:var(--green);text-decoration:underline}
+.recovery .layer-row input{min-width:0;flex:1}
+.recovery #layer-note:empty{display:none}
+.recovery #layer-note{color:var(--green)}
+.recovery #layer-note.warning{color:#9e482b}
+.recovery #height:read-only:not(:disabled){background:var(--frame-view);font-weight:600;color:var(--green)}
+.recovery .frame-settings:has(#layers:not([hidden])) section{padding-block:12px}
 .recovery #intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px}
 .recovery #intro svg{width:min(245px,60%);max-height:34%;margin-bottom:20px}
 .recovery #intro h2{font-size:18px;line-height:1.3;font-weight:600;letter-spacing:-.3px;margin:0}
@@ -24,5 +36,5 @@
   .recovery #intro p{margin:5px 0 8px;font-size:12px}
   .recovery #stage{inset:41px 0 48px}
   .recovery .frame-tools label{font-size:12px}
-  .recovery .frame-settings p:not(.hint),.recovery #open,.recovery #restore,.recovery #parts{font-size:13px}
+  .recovery .frame-settings p:not(.hint),.recovery #open,.recovery #open-gcode,.recovery #restore,.recovery #parts,.recovery .layer-source,.recovery #part-list{font-size:13px}
 }

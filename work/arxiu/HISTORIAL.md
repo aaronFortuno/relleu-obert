@@ -2,6 +2,10 @@
 
 ## RO-066 — Recuperar una impressió interrompuda
 
+2026-12-18 · v0.25.15. El recuperador llegeix localment el `.gcode` o les plaques laminades d’un `.gcode.3mf`. La primera capa és la 1. S’utilitza la Z declarada a cada canvi de capa, sense comptar salts del broquet, purgues ni gruixos nominals. Les plaques múltiples requereixen tria explícita. Si l’alçada total difereix en més d’una capa, cal revisar l’escala i els fitxers. Aquesta comprovació no pot identificar dues maquetes diferents amb la mateixa alçada. Si falten les marques compatibles o es detecta una bassa, desplaçament Z o impressió seqüencial, cal mesurar a mà. Es tornen a laminar els STL retallats i el G-code original queda intacte.
+
+**Comprovació local.** En una placa de 186 capes amb primera capa de 0,20 mm i la resta de 0,16 mm, el tall de la capa 110 i el manual a 17,64 mm produeixen quatre STL idèntics byte per byte. Proves de gruix variable, numeració, diverses plaques, errors, escala i descàrrega. Revisió del navegador a 1.280 × 720 i 390 × 844. Queden pendents el laminat de la reparació i la prova física.
+
 2026-12-18 · v0.25.14. A «Extres → Recupera una impressió» es poden obrir els STL d’una placa o el ZIP corresponent, indicar l’alçada impresa i descarregar la peça superior. El formulari demana mil·límetres reals des de la base fins a l’última capa completa. Si la peça es va reescalar uniformement, cal indicar el percentatge original i laminar la reparació al 100 %. Queden fora d’abast les rotacions que canvien l’eix vertical, les deformacions i les escales diferents per eix.
 
 El visor retalla visualment la malla en directe. En descarregar, el procés local conserva els triangles superiors, talla les cares que travessen el pla, triangula les illes amb les seves obertures i comprova les arestes orientades. Tots els materials es traslladen amb el mateix origen vertical. Els que queden sota el tall s’ometen. El límit per placa és de 150 MiB, 32 STL i 3 milions de triangles, amb un màxim de 400.000 punts de tall per material. En exportacions dividides cal obrir el ZIP interior d’una sola placa.

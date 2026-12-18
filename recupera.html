@@ -20,10 +20,10 @@
     <section>
       <h2 data-t="source"></h2>
       <p data-t="files"></p>
-      <input id="files" type="file" accept=".stl,.zip,.json" multiple hidden>
+      <input id="files" type="file" accept=".stl,.zip,.json,.gcode,.3mf" multiple hidden>
       <button id="open" class="secondary" data-t="open"></button>
       <p class="hint" data-t="local"></p>
-      <ul id="parts"></ul>
+      <details id="part-list" hidden><summary id="part-count"></summary><ul id="parts"></ul></details>
       <div id="settings-link" hidden>
         <a id="restore" target="_blank" rel="noopener" data-t="restore"></a>
         <p class="hint" data-t="regen"></p>
@@ -31,6 +31,19 @@
     </section>
     <section>
       <h2 data-t="cut"></h2>
+      <input id="gcode" type="file" accept=".gcode,.3mf" hidden>
+      <button id="open-gcode" class="secondary" data-t="openGcode"></button>
+      <p class="hint" id="gcode-hint" data-t="gcodeHint"></p>
+      <div id="layers" hidden>
+        <div class="layer-source"><span id="gcode-name"></span><button class="quiet-button" id="remove-gcode" data-t="remove"></button></div>
+        <label id="plate-option" hidden><span data-t="plateChoice"></span><select id="plate-choice"></select></label>
+        <label for="layer" data-t="complete"></label>
+        <div class="layer-row">
+          <input type="number" step="1" min="1" id="layer" aria-describedby="layer-total layer-note">
+          <span id="layer-total"></span>
+        </div>
+        <p id="layer-note" role="status"></p>
+      </div>
       <label for="height"><span data-t="height"></span> <span class="unit">mm</span></label>
       <input id="height" type="number" step="0.01" min="0.01" disabled aria-describedby="height-help">
       <input id="slider" type="range" min="0.01" max="1" step="0.01" disabled>

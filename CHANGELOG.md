@@ -1,5 +1,10 @@
 # Canvis
 
+## v0.25.15 — 2026-12-18
+
+- A «Extres → Recupera una impressió» pots obrir el fitxer `.gcode` o `.gcode.3mf` de la impressió i indicar l’última capa sencera. El recuperador llegeix l’alçada de cada capa i calcula el tall, fins i tot si el gruix varia.
+- Si hi ha diverses plaques, pots triar quina vols recuperar. Abans del tall, el recuperador comprova que l’alçada del laminat sigui compatible amb els STL i l’escala. La reparació es torna a laminar a partir dels STL originals.
+
 ## v0.25.14 — 2026-12-18
 
 - A «Extres → Recupera una impressió» pots obrir els STL originals o el ZIP d’una placa, indicar l’alçada ja impresa i descarregar només la part que falta. El visor mostra el tall en directe i conserva l’alineació dels materials.
