@@ -82,7 +82,7 @@
   .sidebar-right .metrics>div:nth-child(n+3) {display:none}
   .sidebar-right .subtle-note {margin-top:8px}
   .sidebar-right .piece-resize-actions .secondary {min-height:44px}
-  #frame-link {min-height:44px}
+  .extra-links a {min-height:44px}
   #info-print :is(.secondary,.quiet-button) {min-height:44px}
   .sidebar-right .download-panel {padding:4px 0 8px}
   .sidebar-right .download-panel .section-heading {display:none}

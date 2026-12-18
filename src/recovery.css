@@ -1,0 +1,28 @@
+.recovery .frame-settings p:not(.hint),.recovery #status-line,.recovery #parts,.recovery #restore{font-size:var(--ui-control);line-height:1.55;color:var(--frame-ink)}
+.recovery #parts{list-style:none;padding:0;overflow-wrap:anywhere;max-height:120px;overflow:auto;scrollbar-width:thin}
+.recovery #parts:empty,.recovery #status-line:empty{display:none}
+.recovery #parts li{border-bottom:1px solid var(--line);padding:4px 0}
+.recovery #restore{color:var(--green)}
+.recovery #open{font-size:var(--ui-control);padding:9px}
+.recovery #intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px}
+.recovery #intro svg{width:min(245px,60%);max-height:34%;margin-bottom:20px}
+.recovery #intro h2{font-size:18px;line-height:1.3;font-weight:600;letter-spacing:-.3px;margin:0}
+.recovery #intro p{font-size:13px;max-width:330px;line-height:1.5;color:var(--frame-ink);margin:10px 0 18px}
+.recovery #start{font-size:13px;padding:12px 22px;width:auto}
+.recovery.dragging .frame-stage{outline:2px dashed var(--green);outline-offset:-10px}
+.recovery #slider{width:100%;margin-top:12px;accent-color:var(--green)}
+.recovery #error,.recovery #status-line{overflow-wrap:anywhere}
+.recovery .frame-angles button{min-width:55px}
+.recovery .frame-tools label{background:var(--paper);padding:8px 12px;border:1px solid var(--line);border-radius:5px}
+.recovery #stage{inset:48px 0 68px}
+@media(max-width:820px){
+  .recovery .frame-layout{display:flex;flex-direction:column;scroll-padding-top:clamp(210px,42dvh,410px)}
+  .recovery .frame-stage{order:-1;flex-shrink:0}
+  .recovery .sidebar{flex-shrink:0}
+  .recovery #intro svg{margin-bottom:8px;max-height:26%}
+  .recovery #intro h2{font-size:16px}
+  .recovery #intro p{margin:5px 0 8px;font-size:12px}
+  .recovery #stage{inset:41px 0 48px}
+  .recovery .frame-tools label{font-size:12px}
+  .recovery .frame-settings p:not(.hint),.recovery #open,.recovery #restore,.recovery #parts{font-size:13px}
+}

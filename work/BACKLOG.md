@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-18** amb la v0.25.13. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-18** amb la v0.25.14. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -30,6 +30,10 @@ v0.25.11 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](..
 5. Contrastar la Foradada r3 al visor i comparar les fonts de detall del Cavall Bernat. [RO-035](#ro-035--cavitats-i-relleus-amb-voladissos) · [RO-023](#ro-023--relleu-local-i-fonts-vectorials-de-més-precisió)
 
 ## Desenvolupament i proves
+
+### RO-066 — Recuperar una impressió interrompuda
+
+v0.25.14 · [Tall horitzontal i recuperació del projecte](arxiu/HISTORIAL.md#ro-066--recuperar-una-impressió-interrompuda). Pendent de comprovar al laminador les bases i les illes d’una reparació real, i de validar l’encaix físic amb la darrera capa completa.
 
 ### RO-065 — Rendiment del motor
 

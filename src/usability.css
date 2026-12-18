@@ -135,8 +135,9 @@ body:has(#workshop-guide[data-guide-step="territory"]) [data-step-action="place"
 #catalog-place-description {margin:0;font-size:var(--ui-control)}
 .sidebar-right .workshop-extras {display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;margin-top:auto;padding:0}
 .workshop-extras h2 {font-size:var(--ui-title)}
-#frame-link {display:inline-flex;align-items:center;gap:4px;min-height:36px;font-size:var(--ui-control);color:var(--green);text-decoration:none}
-#frame-link:is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:3px;outline-offset:0}
+.extra-links {display:flex;flex-direction:column;align-items:flex-end;padding:4px 0}
+.extra-links a {display:inline-flex;align-items:center;gap:4px;min-height:25px;font-size:var(--ui-control);color:var(--green);text-decoration:none;text-align:right}
+.extra-links a:is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:3px;outline-offset:0}
 .sidebar-right .download-panel {flex:none;padding:12px 0 14px}
 .download-panel .section-heading {margin-bottom:8px}
 .download-row {position:relative;display:flex;gap:4px}

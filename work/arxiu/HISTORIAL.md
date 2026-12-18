@@ -1,5 +1,17 @@
 # Historial i validacions de Relleu Obert
 
+## RO-066 — Recuperar una impressió interrompuda
+
+2026-12-18 · v0.25.14. A «Extres → Recupera una impressió» es poden obrir els STL d’una placa o el ZIP corresponent, indicar l’alçada impresa i descarregar la peça superior. El formulari demana mil·límetres reals des de la base fins a l’última capa completa. Si la peça es va reescalar uniformement, cal indicar el percentatge original i laminar la reparació al 100 %. Queden fora d’abast les rotacions que canvien l’eix vertical, les deformacions i les escales diferents per eix.
+
+El visor retalla visualment la malla en directe. En descarregar, el procés local conserva els triangles superiors, talla les cares que travessen el pla, triangula les illes amb les seves obertures i comprova les arestes orientades. Tots els materials es traslladen amb el mateix origen vertical. Els que queden sota el tall s’ometen. El límit per placa és de 150 MiB, 32 STL i 3 milions de triangles, amb un màxim de 400.000 punts de tall per material. En exportacions dividides cal obrir el ZIP interior d’una sola placa.
+
+Els STL de Relleu Obert no inclouen la geolocalització. Els ZIP compatibles contenen `provenance.json` amb els ajustos del retall. Es pot obrir també tot sol. La regeneració al taller consulta les fonts actuals, recalcula el zoom del mapa i exclou les edicions manuals. El tall directe conserva la geometria que es va exportar. Els nous ZIP afegeixen els talls manuals a la procedència.
+
+**Comprovació local.** Proves amb caixes, illes, una obertura, pendents, materials a diferents cotes, escala, STL de text i binaris, ZIP i errors. Els quatre STL originals de Stromboli s’han tallat a 4,35, 5, 15, 23,54 i 30,22 mm. A 15 mm queden 20,89 mm i tres materials. Revisió del visor a 1.280 × 720, 1.550 × 855 i 390 × 844, amb descàrrega i reobertura del ZIP. El JSON antic recupera el retall de 5.920 m en una peça de 20 × 20 cm.
+
+**Pendent de validació física.** En contorns amb parets coincidents poden quedar triangles de superfície nul·la al pla del tall. La comprovació de tancament no garanteix la interpretació del laminador. Revisar la primera capa, l’alineació de materials, els possibles cims separats i l’encaix en sec abans d’enganxar.
+
 ## RO-065 — Rendiment del motor
 
 2026-12-18 · v0.25.13. El motor preselecciona els obstacles de cada pilar i els contorns que poden solapar-se amb un tram de calçada. Manté la intersecció de polígons quan hi pot haver un contacte ambigu. Evita retallar els triangles interiors contra el rectangle de la peça, reutilitza la màscara verda i munta els paviments i els suports amb menys còpies.

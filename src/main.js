@@ -645,6 +645,7 @@ function syncFrameLink(){
   }
   params.set('lang',getLocale());
   $('#frame-link').href='./marc.html?'+params;
+  $('#recovery-link').href='./recupera.html?lang='+getLocale();
 }
 function syncPrintSettings(locked=busy||pendingVegetation||reliefTimer!==null||drawing){
   syncFrameLink();

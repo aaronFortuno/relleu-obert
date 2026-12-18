@@ -248,6 +248,11 @@ try{
     const modelWithSurfaces=visibleModel();
     let source=current.provenance.options?.userRoute?{...modelWithSurfaces,
       provenance:{...current.provenance,options:{...current.provenance.options,userRoute:undefined}}}:modelWithSurfaces;
+    // Per-tile ZIPs retain the geometry's original selection. Keep the actual
+    // cut plan too, without capturing pending map edits from the workshop.
+    if(format==='stl'&&(cuts.columns||cuts.rows)){
+      source={...source,provenance:{...source.provenance,printCuts:{columns:cuts.columns,rows:cuts.rows}}};
+    }
     if(!pureRelief&&fencePart){
       try{source=withPrintableFences(source,fencePart,api);}
       catch(error){throw Error('FENCE_EXPORT_FAILED',{cause:error});}

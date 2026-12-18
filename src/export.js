@@ -107,4 +107,18 @@ export function bambuPlateProject(model,tiles){
 export function binarySTL(part){
   const n=part.faces.length/3,buffer=new ArrayBuffer(84+n*50),v=new DataView(buffer);v.setUint32(80,n,true);for(let i=0;i<n;i++)for(let j=0;j<3;j++){const vertex=part.faces[i*3+j];for(let k=0;k<3;k++)v.setFloat32(84+i*50+12+j*12+k*4,part.vertices[vertex*3+k],true);}return new Uint8Array(buffer);
 }
-export function stlZip(model){const files={'LLEGEIX-ME.txt':strToU8('Relleu Obert · STL per material, amb coordenades compartides en mm.\nImporta tots els STL com a parts d’un mateix objecte i assigna els filaments.\nPrototip: comprova la reparació de malles i el laminat abans d’imprimir.\n© OpenStreetMap contributors / OpenMapTiles / OpenFreeMap; Mapterhorn.\n'), 'provenance.json':strToU8(JSON.stringify(model.provenance,null,2))};for(const p of model.parts)files[p.id+'.stl']=binarySTL(p);return zipSync(files,{level:6});}
+export function stlZip(model){
+  const files={
+    'LLEGEIX-ME.txt':strToU8([
+      'Relleu Obert · STL per material, amb coordenades compartides en mm.',
+      'Importa tots els STL com a parts d’un mateix objecte i assigna els filaments.',
+      'Conserva els STL originals per recuperar una impressió interrompuda.',
+      'El fitxer provenance.json pot contenir la ubicació exacta i els ajustos de la maqueta. Revisa’l abans de compartir-lo.',
+      'Comprova la reparació de malles i el laminat abans d’imprimir.',
+      '© OpenStreetMap contributors / OpenMapTiles / OpenFreeMap / Mapterhorn.',''
+    ].join('\n')),
+    'provenance.json':strToU8(JSON.stringify(model.provenance,null,2))
+  };
+  for(const p of model.parts)files[p.id+'.stl']=binarySTL(p);
+  return zipSync(files,{level:6});
+}

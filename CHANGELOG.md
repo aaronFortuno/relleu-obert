@@ -1,5 +1,10 @@
 # Canvis
 
+## v0.25.14 — 2026-12-18
+
+- A «Extres → Recupera una impressió» pots obrir els STL originals o el ZIP d’una placa, indicar l’alçada ja impresa i descarregar només la part que falta. El visor mostra el tall en directe i conserva l’alineació dels materials.
+- Pots reobrir els ajustos al taller amb el fitxer `provenance.json` dels ZIP compatibles. Les exportacions STL noves també guarden la posició dels talls manuals. Els fitxers es processen al dispositiu.
+
 ## v0.25.13 — 2026-12-18
 
 - El Model complet genera més de pressa les xarxes viàries complexes. El motor evita retalls repetits del paviment i descarta els obstacles llunyans quan busca espai per als pilars. Manté la comprovació exacta als contactes amb carreteres i edificis.

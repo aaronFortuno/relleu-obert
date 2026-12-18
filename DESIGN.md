@@ -51,10 +51,10 @@ classes existents. `output` de formulari no ha de flotar a la dreta.
 - Sidebar dret: mètriques, mida/base/talls, materials i dades amb capçaleres visibles i
   scroll només al contingut obert. Descàrrega ancorada al peu, amb un
   botó principal i un selector de formats que aplica la tria.
-- «Extres», just abans de la descàrrega, enllaça al dissenyador de marcs
-  independent. Obre una pestanya amb les dimensions en mm i l’idioma.
-  La previsualització utilitza relleu de mostra. Els complements ajornats
-  continuen fora del menú.
+- «Extres», just abans de la descàrrega, enllaça als marcs i a la recuperació
+  d’impressions en una pestanya independent. Els marcs reben les dimensions en
+  mm i utilitzen relleu de mostra. La recuperació llegeix els STL locals d’una
+  placa i permet reobrir els ajustos si es conserva el fitxer de procedència.
 - Centre: selector de mida amb botons uniformes i una vista de les proporcions
   i els talls sobre una taula. Després, maqueta i controls flotants discrets.
   Eines del visor separa correccions de senders, rutes i punts destacats. El panell
