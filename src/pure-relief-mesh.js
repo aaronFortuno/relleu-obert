@@ -1,5 +1,5 @@
 import {clippedReliefCore,coverageSkins,RELIEF_SKIN_DEPTH,vegetationSkin} from './relief-contours.js';
-import {RELIEF_MATERIALS,nativeReliefParts} from './materials.js';
+import {RELIEF_MATERIALS,nativeReliefParts,joinMeshes} from './materials.js';
 import {tilePlan} from './selection.js';
 import {reliefStreamPart} from './relief-streams.js';
 import {fractionalBounds,sampleBounds} from './relief-bounds.js';
@@ -78,8 +78,7 @@ function reliefBase(grid,bounds,layered){
     return floor[slot]-1;
   }
   for(let y=bottom;y<top;y++)for(let x=left;x<right;x++){
-    const ids=corners.map(([dx,dy])=>topIndex(x+dx,y+dy));
-    const [a,b,c,d]=ids;
+    const a=topIndex(x,y),b=topIndex(x+1,y),c=topIndex(x+1,y+1),d=topIndex(x,y+1);
     const middle=centreHeights?.[y*n+x];
     if(Number.isFinite(middle)){
       const e=vertex(x+.5,y+.5,middle-(layered?RELIEF_SKIN_DEPTH:0));
@@ -87,6 +86,7 @@ function reliefBase(grid,bounds,layered){
     }else if(diagonals[y*n+x]){triangle(a,b,d);triangle(b,c,d);}
     else{triangle(a,b,c);triangle(a,c,d);}
     if(x>left&&x+1<right&&y>bottom&&y+1<top)continue;
+    const ids=[a,b,c,d];
     for(let side=0;side<4;side++){
       const [dx,dy]=directions[side],nx=x+dx,ny=y+dy;
       if(nx>=left&&nx<right&&ny>=bottom&&ny<top)continue;
@@ -100,13 +100,7 @@ function reliefBase(grid,bounds,layered){
 }
 
 function combine(a,b){
-  if(!b)return a;
-  const vertices=new Float32Array(a.vertices.length+b.vertices.length),faces=new Uint32Array(a.faces.length+b.faces.length);
-  vertices.set(a.vertices);vertices.set(b.vertices,a.vertices.length);
-  faces.set(a.faces);
-  const offset=a.vertices.length/3;
-  for(let i=0;i<b.faces.length;i++)faces[a.faces.length+i]=b.faces[i]+offset;
-  return {vertices,faces};
+  return b?joinMeshes([a,b]):a;
 }
 
 function hasMarineNodes(grid,bounds){
@@ -160,16 +154,7 @@ function placeInAssembly(part,tile){
 }
 
 function joinParts(parts){
-  if(parts.length<2)return parts[0];
-  const vertices=new Float32Array(parts.reduce((sum,part)=>sum+part.vertices.length,0));
-  const faces=new Uint32Array(parts.reduce((sum,part)=>sum+part.faces.length,0));
-  let vertexOffset=0,faceOffset=0;
-  for(const part of parts){
-    vertices.set(part.vertices,vertexOffset);
-    for(const index of part.faces)faces[faceOffset++]=index+vertexOffset/3;
-    vertexOffset+=part.vertices.length;
-  }
-  return {vertices,faces};
+  return parts.length<2?parts[0]:joinMeshes(parts);
 }
 
 export function reliefInlandWater(grid,lakes,panoramic){

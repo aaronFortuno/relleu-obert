@@ -10,7 +10,9 @@ import {prepareReliefTrails,editReliefTrailStrips,sameReliefTrailStrokes,RELIEF_
 import {boundaryStrokePolygons} from './relief-boundary-style.js';
 import {activeBoundaries,DEFAULT_BOUNDARY_WIDTHS} from './relief-boundary-options.js';
 import {sampleReliefMask} from './relief-forest.js';
-import {alpineCrownHeightFactor,reliefCrownTaper} from './relief-forest-trees.js';
+import {reliefCrownTaper} from './relief-forest-trees.js';
+import {forestMesh} from './tree-mesh.js';
+export {treeMesh} from './tree-mesh.js';
 import {reliefVegetationHeightRange,reliefVegetationTexture} from './relief-vegetation-texture.js';
 import {waterwayPolygons} from './waterways.js';
 import {polygonOps} from './polygon-ops.js';
@@ -19,7 +21,8 @@ import {sampleHeight,prepareElevationTiles,createTerrainField,createElevationSam
 import {refineTerrainGrid} from './terrain-refinement.js';
 import {refinePureReliefGrid} from './pure-relief-refinement.js';
 import {validWaterwayDetail,filterWaterwayLines,filterWaterwayAreas} from './relief-waterway-options.js';
-import {CATEGORIES,groupMaterials} from './materials.js';
+import {CATEGORIES,groupMaterials,joinMeshes} from './materials.js';
+import {PatchMesh,appendTrianglePatch} from './patch-mesh.js';
 import {polygonTester} from './polygon-index.js';
 import {lineBuffer} from './roads.js';
 import {isRailway,isInactiveRailway,railwayOptions,railwayWidthMetres} from './railways.js';
@@ -129,13 +132,22 @@ export class Surface {
     return {vertices:new Float32Array(this.vertices),faces:new Uint32Array(this.faces)};
   }
 }
-function boundaryCells(polys,nx,ny,gridX,gridY,i0=0,i1=nx-1,j0=0,j1=ny-1){
-  const boundary=new Uint8Array(nx*ny);
+function boundaryCells(polys,nx,ny,gridX,gridY,rowY,i0=0,i1=nx-1,j0=0,j1=ny-1){
+  const stride=i1-i0+1;
+  const boundary=new Uint8Array(Math.max(0,stride)*Math.max(0,j1-j0+1));
   for(const polygon of polys)for(const ring of polygon)for(let k=1;k<ring.length;k++){
     const a=ring[k-1],b=ring[k],left=Math.min(gridX(a[0]),gridX(b[0])),right=Math.max(gridX(a[0]),gridX(b[0]));
     const bottom=Math.min(gridY(a[1]),gridY(b[1])),top=Math.max(gridY(a[1]),gridY(b[1]));
-    for(let j=Math.max(j0,Math.floor(bottom-1e-7));j<=Math.min(j1,Math.floor(top+1e-7));j++)
-      for(let i=Math.max(i0,Math.floor(left-1e-7));i<=Math.min(i1,Math.floor(right+1e-7));i++)boundary[j*nx+i]=1;
+    // Clip long diagonals to each row in physical coordinates. Interpolating
+    // the grid indices directly would miss cells on an adaptive grid.
+    const diagonal=right-left>1&&top-bottom>1;
+    const xAt=y=>gridX(a[0]+(b[0]-a[0])*Math.max(0,Math.min(1,(y-a[1])/(b[1]-a[1]))));
+    for(let j=Math.max(j0,Math.floor(bottom-1e-7));j<=Math.min(j1,Math.floor(top+1e-7));j++){
+      const start=diagonal?xAt(rowY(j)):left,end=diagonal?xAt(rowY(j+1)):right;
+      const first=Math.max(i0,Math.floor(Math.min(start,end)-1e-7));
+      const last=Math.min(i1,Math.floor(Math.max(start,end)+1e-7));
+      for(let i=first;i<=last;i++)boundary[(j-j0)*stride+i-i0]=1;
+    }
   }
   return boundary;
 }
@@ -147,13 +159,14 @@ function* terrainPatches(polys,width,heightMM,res,grid){
   const i0=Math.max(0,Math.floor(indexX(minX))),i1=Math.min(nx-1,Math.floor(indexX(maxX))),j0=Math.max(0,Math.floor(indexY(minY))),j1=Math.min(ny-1,Math.floor(indexY(maxY))),columns=[];
   // Only cells crossed by a polygon boundary need clipping. Include both
   // sides of grid-aligned edges and the boundaries of holes.
-  const boundary=boundaryCells(polys,nx,ny,grid?.indexX??(x=>x*res/width),grid?.indexY??(y=>y*res/heightMM),i0,i1,j0,j1);
+  const boundary=boundaryCells(polys,nx,ny,grid?.indexX??(x=>x*res/width),grid?.indexY??(y=>y*res/heightMM),
+    j=>grid?grid.y[j]:j*heightMM/res,i0,i1,j0,j1);
   let contains;
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
     const x=grid?grid.x[i]:i*width/res,y=grid?grid.y[j]:j*heightMM/res;
     const x1=grid?grid.x[i+1]:(i+1)*width/res,y1=grid?grid.y[j+1]:(j+1)*heightMM/res;
     const tris=[[[x,y],[x1,y],[x1,y1],[x,y]],[[x,y],[x1,y1],[x,y1],[x,y]]];
-    if(!boundary[j*nx+i]){
+    if(!boundary[(j-j0)*(i1-i0+1)+i-i0]){
       contains??=polygonTester(polys);
       if(contains([(x+x1)/2,(y+y1)/2]))for(const tri of tris)yield [tri];
       continue;
@@ -166,7 +179,7 @@ function* terrainPatches(polys,width,heightMM,res,grid){
 }
 function dryFootprints(water,width,height,res){
   if(!water.length)return ()=>true;
-  const wet=boundaryCells(water,res,res,x=>x*res/width,y=>y*res/height),contains=polygonTester(water);
+  const wet=boundaryCells(water,res,res,x=>x*res/width,y=>y*res/height,j=>j*height/res),contains=polygonTester(water);
   // With no boundary in a cell, its centre classifies the whole cell.
   // Mark uncertain cells wet so waterfront buildings keep the exact clip.
   for(let j=0;j<res;j++)for(let i=0;i<res;i++){
@@ -186,8 +199,14 @@ function dryFootprints(water,width,height,res){
   });
 }
 function solidPatches(patches,height,bottom){
-  const result={vertices:[],faces:[]};for(const poly of patches){const patch=new Surface();patch.polygon(poly,height);append(result,patch.solid(bottom));}
-  return {vertices:new Float32Array(result.vertices),faces:new Uint32Array(result.faces)};
+  const result=new PatchMesh();
+  for(const poly of patches){
+    if(appendTrianglePatch(result,poly,height,bottom))continue;
+    const patch=new Surface();
+    patch.polygon(poly,height);
+    result.append(patch.solid(bottom));
+  }
+  return result.finish();
 }
 function terrainSolid(polys,height,bottom,width,heightMM,res,grid){
   return solidPatches(terrainPatches(polys,width,heightMM,res,grid),height,bottom);
@@ -196,6 +215,7 @@ const INLAND_WATER_DEPTH_MM=.65;
 function appendInlandWater(patches,height,water,support){
   const bedHeight=(x,y,z)=>z-INLAND_WATER_DEPTH_MM;
   for(const polygon of patches){
+    if(appendTrianglePatch(water,polygon,height,bedHeight,support))continue;
     const surface=new Surface(),bed=new Surface();
     surface.polygon(polygon,height);
     // Build the interface from the water triangles so both materials meet on
@@ -207,8 +227,8 @@ function appendInlandWater(patches,height,water,support){
       });
       bed.tri(...triangle);
     }
-    append(water,surface.solid(bedHeight));
-    append(support,bed.solid(()=>0));
+    water.append(surface.solid(bedHeight));
+    support.append(bed.solid(()=>0));
   }
 }
 export function levelBuildingSolid(polys,rise,ground,width,height,res,profile,grid){
@@ -264,22 +284,6 @@ function clipApproachSlab(mesh,proj,thickness){
   const {points,faces}=slabTopMesh(mesh);
   return clippedDeckSlab(points,faces,proj,thickness);
 }
-export function treeMesh({x,y,ground,rx,ry,rz,rotation=0,phase=0,crownTaper=0}){
-  const surf=new Surface(),rings=6,segments=8,embed=Math.min(.3,rz*.35),z=ground+rz-embed;
-  const stretch=alpineCrownHeightFactor(crownTaper);
-  const p=(i,j)=>{
-    const t=i/rings,v=t*Math.PI,u=j/segments*Math.PI*2;
-    const round=Math.sin(v),cone=Math.min(t*1.5,(1-t)*3);
-    const radius=round+(cone-round)*crownTaper,w=1+.05*Math.cos(3*u+phase)*radius;
-    const dx=rx*radius*Math.cos(u)*w,dy=ry*radius*Math.sin(u)*w;
-    const elevation=z+rz*Math.cos(v);
-    return [x+dx*Math.cos(rotation)-dy*Math.sin(rotation),y+dx*Math.sin(rotation)+dy*Math.cos(rotation),
-      stretch>1&&elevation>ground?ground+(elevation-ground)*stretch:elevation];
-  };
-  for(let i=0;i<rings;i++)for(let j=0;j<segments;j++){surf.tri(p(i,j),p(i+1,j),p(i+1,j+1));surf.tri(p(i,j),p(i+1,j+1),p(i,j+1));}
-  return {vertices:surf.vertices,faces:surf.faces};
-}
-
 function validBuildingMesh(model){
   const mesh=auditPart(model);
   return !mesh.empty&&!mesh.errors.length&&mesh.bbox&&Math.abs(mesh.bbox.min[1])<=.001&&Math.abs(mesh.bbox.max[1]-model.height)<=.01;
@@ -479,7 +483,7 @@ function prepareTerrain(data,options,progress,preview,measure){
   for(let i=0;i<field.values.length;i++)field.values[i]=baseThickness+(field.values[i]-originMeters)*scale*exaggeration;
   const ground=field.sample;
   const inland=subtract(waterPoly,oceanPoly),lakes=intersect(inland,mergeLayer(cropped(stillWater)));
-  const inlandWater={vertices:[],faces:[]},inlandSupport={vertices:[],faces:[]},lakeLevels=[];
+  const inlandWater=new PatchMesh(),inlandSupport=new PatchMesh(),lakeLevels=[];
   const flowingWaterAt=(x,y)=>Math.max(baseThickness,ground(x,y)-.3);
   measure('terrain.inland-water',()=>{
     const patches=polys=>terrainPatches(polys,width,height,resolution,terrainGrid);
@@ -508,23 +512,24 @@ function prepareTerrain(data,options,progress,preview,measure){
   };
   const terrain={size,exaggeration,resolution,terrainGrid,sampling,proj,rect,warnings,landforms,terrainBases:new Map(underlays.map(({id,elevation})=>[id,elevation])),
     useCatalogueAnchors:!data.localDEM,elevationAt:data.terrainRaster?bridgeElevation:elevationAt,cropToElevationWindow:!!data.terrainRaster,deckItems,deckMask,transport,roadPieces,maximumElevation,waterAt,
-    roadPoly,forest,bare,waterPoly,land,oceanPoly,inlandSupport:surfacePart(0,inlandSupport),green,cropped,ground,verticalReference,diagnostics:prepared.diagnostics,
+    roadPoly,forest,bare,waterPoly,land,oceanPoly,inlandSupport:surfacePart(0,inlandSupport.finish()),green,cropped,ground,verticalReference,diagnostics:prepared.diagnostics,
     woodsMask:measure('terrain.woods',()=>merge(cropped(woods)),{inputs:woods.length})};
   terrain.surfaces=measure('terrain.surfaces',()=>terrainCover(forest,bare,terrain,progress));
   const sea=new Surface();
   for(const polygon of oceanPoly)sea.polygon(polygon,()=>verticalReference.seaLevelMM);
   terrain.surfaces[1]=surfacePart(1,sea.solid(()=>0));
-  terrain.surfaces[7]=surfacePart(7,inlandWater);
+  terrain.surfaces[7]=surfacePart(7,inlandWater.finish());
   return terrain;
 }
 
 function terrainCover(forest,bare,terrain,progress){
   const {ground,land,inlandSupport,woodsMask,proj:{width,height},resolution,terrainGrid}=terrain;
-  const base={vertices:[],faces:[]};
   progress('Construint superfícies amb límits vectorials…');
-  append(base,terrainSolid(land,(x,y)=>ground(x,y)-.65,()=>0,width,height,resolution,terrainGrid));
-  append(base,terrainSolid(bare,ground,(x,y)=>ground(x,y)-.65,width,height,resolution,terrainGrid));
-  append(base,inlandSupport);
+  const base=joinMeshes([
+    terrainSolid(land,(x,y)=>ground(x,y)-.65,()=>0,width,height,resolution,terrainGrid),
+    terrainSolid(bare,ground,(x,y)=>ground(x,y)-.65,width,height,resolution,terrainGrid),
+    inlandSupport,
+  ]);
   const forestGround=intersect(forest,woodsMask),grassGround=subtract(forest,forestGround);
   const parts=CATEGORIES.map((_,index)=>surfacePart(index,{vertices:[],faces:[]}));
   parts[0]=surfacePart(0,base);
@@ -1987,7 +1992,7 @@ export function updateBuildings(previous,layer={},changes={},progress=()=>{},pre
   });
   const categories=ctx.base.slice();
   if(placements.length===old.placements.length){const trees=previous.categories.find(p=>p.id==='trees');if(trees)categories[5]=trees;}
-  else{const trees={vertices:[],faces:[]};for(const t of placements)append(trees,treeMesh(t));categories[5]={...CATEGORIES[5],vertices:new Float32Array(trees.vertices),faces:new Uint32Array(trees.faces)};}
+  else categories[5]=surfacePart(5,forestMesh(placements));
   const budget={...old.vegetationBudget,automatic:placements.filter(p=>!p.manual).length,manual:placements.filter(p=>p.manual).length,removedForBuildings:old.placements.length-placements.length};
   if(budget.removedForBuildings)ctx.warnings.push(budget.removedForBuildings+' arbres retirats perquè coincidien amb els edificis nous. La resta conserva la posició.');
   return finishModel(ctx,ctx.options,placements,categories,budget);
@@ -2036,14 +2041,21 @@ export function updateVegetation(previous,changes={},progress=()=>{},preview){
     }
   }
   let automatic=candidates.slice(),manual=[],manualDropped=0,coverage=null,coverageGesture=null,strokeIndex=-1;
+  const keyFor=(x,y)=>`${Math.round(x*10)},${Math.round(y*10)}`;
+  let occupied;
   if(trees&&dimensions.visible)for(const stroke of strokes){
     strokeIndex+=1;
     if(![stroke.x,stroke.y,stroke.radius].every(Number.isFinite)||stroke.radius<=0||stroke.radius>30)continue;
-    if(stroke.mode==='erase'){automatic=automatic.filter(p=>Math.hypot(p.x-stroke.x,p.y-stroke.y)>stroke.radius);manual=manual.filter(p=>Math.hypot(p.x-stroke.x,p.y-stroke.y)>stroke.radius);}
+    if(stroke.mode==='erase'){
+      automatic=automatic.filter(p=>Math.hypot(p.x-stroke.x,p.y-stroke.y)>stroke.radius);
+      manual=manual.filter(p=>Math.hypot(p.x-stroke.x,p.y-stroke.y)>stroke.radius);
+      occupied=null;
+    }
     if(stroke.mode==='add'){
       const strokeDensity=stroke.density??brushDensity;
       if(!Number.isFinite(strokeDensity)||strokeDensity<.25||strokeDensity>5)throw Error('Densitat del traç fora del rang admès.');
-      const keyFor=(x,y)=>`${Math.round(x*10)},${Math.round(y*10)}`,occupied=new Set([...automatic,...manual].map(p=>keyFor(p.x,p.y)));
+      // The occupancy index survives successive stamps, but not removals.
+      occupied??=new Set([...automatic,...manual].map(p=>keyFor(p.x,p.y)));
       const gestureId=stroke.gesture??strokeIndex;
       if(coverageGesture!==gestureId){coverage=createGestureCoverage();coverageGesture=gestureId;}
       let localSeed=(Math.round(stroke.x*1000)^Math.imul(Math.round(stroke.y*1000),73856093)^Math.imul(gestureId,19349663))>>>0;
@@ -2054,28 +2066,20 @@ export function updateVegetation(previous,changes={},progress=()=>{},preview){
         const tree=make(x,y,true,random);if(tree){manual.push(tree);occupied.add(key);}
       }
       coverage.addCircle(stroke.x,stroke.y,stroke.radius);
-      if(manual.length>MAX_TREES){manualDropped+=manual.length-MAX_TREES;manual=manual.slice(-MAX_TREES);}
+      if(manual.length>MAX_TREES){
+        manualDropped+=manual.length-MAX_TREES;
+        manual=manual.slice(-MAX_TREES);
+        occupied=null;
+      }
     }
   }
   const fitted=fitTrees(automatic,manual),{placements}=fitted;
   const vegetationBudget={limit:MAX_TREES,eligibleAutomatic:eligible,automatic:fitted.automatic,manual:fitted.manual,automaticReduced:fitted.automaticReduced,manualDropped:manualDropped+fitted.manualDropped};
-  const mesh={vertices:[],faces:[]};
-  let batch={vertices:[],faces:[]},lastPreview=performance.now();
-  for(const [index,tree] of placements.entries()){
-    if(preview&&index%128===0){
-      preview.stage('vegetation','Construint les capçades…',index,placements.length);
-      if(batch.faces.length&&performance.now()-lastPreview>=180){
-        preview.parts('vegetation',[surfacePart(5,batch)],ctx,'append');
-        batch={vertices:[],faces:[]};
-        lastPreview=performance.now();
-      }
-    }
-    const part=treeMesh(tree);
-    append(mesh,part);
-    if(preview)append(batch,part);
-  }
-  if(preview&&batch.faces.length)preview.parts('vegetation',[surfacePart(5,batch)],ctx,'append');
-  const categories=ctx.base.slice();categories[5]={...CATEGORIES[5],vertices:new Float32Array(mesh.vertices),faces:new Uint32Array(mesh.faces)};
+  const mesh=forestMesh(placements,
+    preview&&((i,n)=>preview.stage('vegetation','Construint les capçades…',i,n)),
+    preview&&(batch=>preview.parts('vegetation',[surfacePart(5,batch)],ctx,'append')));
+  const categories=ctx.base.slice();
+  categories[5]=surfacePart(5,mesh);
   if(preview)progress('Agrupant materials i preparant el model final…');
   return finishModel(ctx,options,placements,categories,vegetationBudget);
 }

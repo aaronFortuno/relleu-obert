@@ -101,6 +101,17 @@ test('a catalogue railway retains its steep grade and stitches profiled segments
  assert.deepEqual(auditPart(part(model,'railways')).errors,[]);
 });
 
+test('a near-duplicate bend on joined tracks does not fold the platform or drop either half',()=>{
+ const a=line('a',[[.001,.003],[.005,.003]],{class:'rail'});
+ const b=line('b',[[.005,.003],[.0050001,.003],[.007,.008]],{class:'rail'});
+ const model=buildModel(data([a,b]),options);
+ assert.deepEqual(model.provenance.railways.omissions,[]);
+ assert.equal(model.provenance.railways.profiles,1);
+ const contains=polygonTester(model.context.railPoly);
+ assert(contains([20,30])&&contains([60,55]));
+ assert.deepEqual(auditPart(part(model,'railways')).errors,[]);
+});
+
 test('a folded rail axis leaves the terrain and does not remove another railway',()=>{
  const curve=line('curve',[[.001,.007],[.005,.008],[.009,.007]],{class:'rail'});
  const invalid=line('fold',[[.002,.002],[.005,.002],[.003,.002]],{class:'rail'});

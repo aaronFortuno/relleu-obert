@@ -876,7 +876,7 @@ async function generate(autoTransport=false){
     }
     if(incremental){
       job='buildings';const layer=pendingBuildingLayer?{features:pendingBuildingLayer.features,meta:{...region.meta,buildings:pendingBuildingLayer.metadata,buildingSource:pendingBuildingLayer.source,sourceWarnings:[...(region.terrainWarnings||[]),...pendingBuildingLayer.warnings],localSources:{...region.meta.localSources,buildings:null}}}:{};
-      needsBuild=tooLargeRegion||dirty||configurationKey(options)!==configurationKey(modelOptions());say(baseMessage('status.updatingBuildings'));worker.postMessage({type:'buildings',layer,options});
+      needsBuild=tooLargeRegion||dirty||configurationKey(options)!==configurationKey(modelOptions());say(baseMessage('status.updatingBuildings'));worker.postMessage({type:'buildings',layer,options,includeCategories:pendingBuildingChanges});
     }else{
       if(pendingBuildingLayer){
         pendingFullRegion=applyBuildingLayer({...region,meta:{...region.meta},features:[...region.features]},pendingBuildingLayer);
@@ -951,7 +951,7 @@ function flushTrees(){
   if(!canUpdateElevation(modelOptions())){requireBuild(statusMessage('pending.selection'));return;}
   job='vegetation';lock(true);worker.postMessage({type:'vegetation',options:vegetation()});
 }
-let buildingsSettle=null,buildingsToken=0;
+let buildingsSettle=null,buildingsToken=0,pendingBuildingChanges=[];
 let previewRequest=null,previewSerial=0;
 function clearBuildingPreview(){
   if(!previewRequest)return;
@@ -1012,7 +1012,7 @@ async function autoBuildings(state,token){
   if(loaded)pendingBuildingLayer=loaded;
   const layer=pendingBuildingLayer?{features:pendingBuildingLayer.features,meta:{...region.meta,buildings:pendingBuildingLayer.metadata,buildingSource:pendingBuildingLayer.source,sourceWarnings:[...(region.terrainWarnings||[]),...pendingBuildingLayer.warnings],localSources:{...region.meta.localSources,buildings:null}}}:{};
   needsBuild=tooLargeRegion||dirty;say(baseMessage('status.updatingBuildings'));buildingsToken=token;
-  worker.postMessage({type:'buildings',layer,options,measureBuildings:!!processingRun?.awaitingBuildings});
+  worker.postMessage({type:'buildings',layer,options,includeCategories:pendingBuildingChanges,measureBuildings:!!processingRun?.awaitingBuildings});
   return new Promise((resolve,reject)=>{buildingsSettle={resolve,reject};});
 }
 const scheduler=createBuildingUpdateScheduler({delay:300,canAutoUpdate:()=>!pureSelected()&&!!model&&!!region&&!tooLargeRegion&&sameTerrain(modelOptions()),isBusy:()=>busy||pendingVegetation||drawing,run:autoBuildings});
@@ -1026,6 +1026,12 @@ function settleBuildings(error){
   if(error)reject(error);else resolve();
 }
 worker.onmessage=({data})=>{
+  if(data.type==='model'&&data.buildings&&buildingsToken&&!scheduler.isCurrent(buildingsToken)){
+    // The worker has advanced, but these layers have never reached the viewer.
+    // Request them again even if the next edit leaves them unchanged.
+    pendingBuildingChanges=data.changedCategories;
+    clearBuildingPreview();settleBuildings();lock(false);scheduler.flush();return;
+  }
   if('contourTargets' in data){
     buildingContours=data.contourTargets;
     buildingContourHeights=new Map(buildingContours.flatMap(ring=>ring.points.map((point,i)=>[point.join(','),ring.heights[i]])));
@@ -1135,9 +1141,7 @@ worker.onmessage=({data})=>{
       const anotherReliefUpdate=data.relief&&reliefTimer!==null&&canUpdateRelief(options);
       needsBuild=tooLargeRegion||dirty||!anotherReliefUpdate&&configurationKey(data.model.provenance.options)!==configurationKey(options);
     }
-    if(data.buildings&&buildingsToken&&!scheduler.isCurrent(buildingsToken)){
-      settleBuildings();lock(false);scheduler.flush();return;
-    }
+    if(data.buildings||!data.changedCategories&&!data.vegetation)pendingBuildingChanges=[];
     const changed=data.changedCategories??(data.buildings?['buildings','trees','roads','railways']:data.vegetation?['trees']:null);
     if(changed)data.model.categories=[...model.categories.filter(part=>!changed.includes(part.id)),...data.model.categories];
     if(data.buildings){

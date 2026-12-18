@@ -3,13 +3,29 @@ import {sourceFragments,stitchGroup} from './regional-surface-roads.js';
 const cross=([x,y],[u,v])=>x*v-y*u;
 const delta=(a,b)=>[b[0]-a[0],b[1]-a[1]];
 
+// Two joined sources can describe the same bend a few microns apart on
+// the print. Separate miters there can fold the inside edge over itself.
+// Preserve both crop endpoints and never simplify surveyed 3D profiles.
+function mergeCloseBends(axis){
+  const {points,width}=axis;
+  const tolerance=Math.min(.01,width/40);
+  const kept=[points[0]];
+  for(let i=1;i<points.length-1;i++){
+    const p=points[i];
+    if(Math.hypot(...delta(kept.at(-1),p))>tolerance)kept.push(p);
+  }
+  if(kept.length>1&&Math.hypot(...delta(kept.at(-1),points.at(-1)))<=tolerance)kept.pop();
+  kept.push(points.at(-1));
+  return kept.length===points.length?axis:{...axis,points:kept};
+}
+
 export function surfaceRailAxes(routes,width,height){
   const tracks=routes.filter(route=>route.railway&&!['bridge','tunnel'].includes(route.brunnel));
   const profiled=tracks.filter(route=>route.elevations).map(route=>({...route,
     points:route.points.map(([x,y],i)=>[x,y,route.elevations[i]])}));
   const box=[0,0,width,height];
   return [...stitchGroup(sourceFragments(profiled,box)),
-    ...stitchGroup(sourceFragments(tracks.filter(route=>!route.elevations),box))];
+    ...stitchGroup(sourceFragments(tracks.filter(route=>!route.elevations),box)).map(mergeCloseBends)];
 }
 
 // Estimate one constant grade along the joined axis. The terrain between the

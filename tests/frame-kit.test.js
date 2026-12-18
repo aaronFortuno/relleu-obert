@@ -13,15 +13,24 @@ function validateZip(kit){
   if(kit.plan.display)withSolid(files['extra/clau.stl'],key=>assert.ok(key.volume()>0));
   assert.match(strFromU8(files['README.txt']),/100 %/);
   assert.equal(strFromU8(files['muntatge.svg']).match(/<path /g)?.length??0,kit.joins.length);
-  let keys=0;
+  const guide=strFromU8(files['README.txt']);
+  let keys=0,tabs=0;
   for(const plate of kit.plates){
-    keys+=plate.items.filter(i=>i.part===kit.insert).length;
+    const n=plate.items.filter(i=>i.part===kit.insert).length;
+    const sets=plate.items.filter(i=>i.part===kit.keys).length;
+    keys+=n;tabs+=sets;
+    const line=guide.split('\n').find(row=>row.startsWith(plate.name));
+    assert.ok(line);
+    if(n)assert.ok(line.includes(frameText.ca.joints+' × '+n));
+    if(sets)assert.ok(line.includes(frameText.ca.tabsFile+' × 4'));
     withSolid(files[plate.name],m=>{
       const {min,max}=m.boundingBox();
       assert.ok(min.every(v=>Math.abs(v)<1e-4));
       assert.ok(Math.max(max[0],max[1])<=kit.plan.bed+.0001);
       const parts=m.decompose();
       try{
+        // A panoramic frame tile may contain two disconnected rails.
+        assert.ok(parts.length>=plate.items.length+3*sets);
         if(kit.plan.display)assert.equal(parts.length,plate.items.length);
         for(let i=0;i<parts.length;i++)for(const other of parts.slice(i+1)){
           const overlap=parts[i].intersect(other);
@@ -31,6 +40,7 @@ function validateZip(kit){
     });
   }
   assert.equal(keys,kit.joins.length);
+  assert.equal(tabs,kit.keys?1:0);
 }
 
 function checkSockets(kit){
@@ -88,6 +98,26 @@ test('small windows move spare keys to another plate, a smaller bed never shrink
   assert.equal(kit.plates.length,4);
   validateZip(kit);
   assert.equal(buildFrameKit(api,{...display,bed:198}).plates.length,20);
+});
+test('open frames use their windows without renumbering the walls or touching the screw bosses',()=>{
+  for(const [width,height,bed,mount,count] of [
+    [200,200,200,'glue',4],[200,200,200,'tabs',4],[400,450,200,'tabs',8],
+    [220,50,120,'tabs',4], // not enough vertical space for the tab set
+  ]){
+    const kit=buildFrameKit(api,{width,height,bed,mount});
+    assert.equal(kit.plates.length,count);
+    kit.pieces.forEach(({part},i)=>assert.equal(kit.plates[i].items[0].part,part));
+    validateZip(kit);
+  }
+});
+test('solid frames keep the walls clear and group their hardware on a separate plate',()=>{
+  for(const mount of ['glue','tabs']){
+    const kit=buildFrameKit(api,{width:200,height:200,bed:200,backing:'solid',mount});
+    assert.equal(kit.plates.length,5);
+    assert.ok(kit.plates.slice(0,-1).every(p=>p.items.length===1));
+    assert.equal(kit.plates.at(-1).items.length,kit.joins.length+(mount==='tabs'?1:0));
+    validateZip(kit);
+  }
 });
 test('split wall frames, solid backs, panoramic rails, screw holes and tabs',()=>{
   for(const options of [

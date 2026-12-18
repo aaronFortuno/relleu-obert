@@ -4,6 +4,7 @@ import earcut from 'earcut';
 import {buildModel,updateBuildings} from '../src/geometry.js';
 import {scaledBBox,selectionPose} from '../src/selection.js';
 import {auditPart} from '../src/solid-audit.js';
+import {modelChanges} from '../src/model-changes.js';
 
 const anchor=[2.18,41.4],kx=111320*Math.cos(anchor[1]*Math.PI/180);
 const geo=([x,y])=>[anchor[0]+x/kx,anchor[1]+y/111320];
@@ -59,7 +60,11 @@ test('source, limited, hidden and source again rebuild only the opted-in context
   let current=generate();
   const initialTerrain=current.categories.find(part=>part.id==='terrain').vertices;
   for(const [buildingMode,bridges,count]of[['limited',3,1],['none',3,0],['source',2,1]]){
+    const previous=current;
     current=updateBuildings(current,{}, {buildingMode,maxBuildingHeight:2});
+    if(previous.context.bridges.length!==bridges){
+      assert.ok(modelChanges(previous,current).categories.some(p=>p.id==='terrain'),'Send rebuilt terrain to the viewer');
+    }
     assert.equal(current.context.bridges.length,bridges,buildingMode);
     assert.equal(current.buildingCount,count,buildingMode);
     assert.equal(!!current.provenance.catalogueTransportReplacements,buildingMode==='source',buildingMode);

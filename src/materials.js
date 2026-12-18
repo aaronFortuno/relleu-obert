@@ -62,20 +62,24 @@ export function groupReliefMaterials(model,count=6,assignments,{paletteOnly=fals
     const material={id:`material-${index+1}`,name,color:colors[index]};
     if(paletteOnly)return [material];
     if(group.length===1)return [{...group[0],...material}];
-    return [{...material,...joinReliefMeshes(group)}];
+    return [{...material,...joinMeshes(group)}];
   });
   return {...model,parts,materialCount:count,materialsUsed:parts.length,
     provenance:{...model.provenance,materials:{requested:count,assignments,colors}}};
 }
 
-function joinReliefMeshes(parts){
+// One allocation per buffer. The output owns its indices even for a single
+// category, as later clipping and solid operations can edit the mesh.
+export function joinMeshes(parts){
   const vertices=new Float32Array(parts.reduce((total,part)=>total+part.vertices.length,0));
   const faces=new Uint32Array(parts.reduce((total,part)=>total+part.faces.length,0));
   let vertexOffset=0,faceOffset=0;
   for(const part of parts){
     vertices.set(part.vertices,vertexOffset);
     const indexOffset=vertexOffset/3;
-    for(const index of part.faces)faces[faceOffset++]=index+indexOffset;
+    if(indexOffset===0)faces.set(part.faces,faceOffset);
+    else for(let i=0;i<part.faces.length;i++)faces[faceOffset+i]=part.faces[i]+indexOffset;
+    faceOffset+=part.faces.length;
     vertexOffset+=part.vertices.length;
   }
   return {vertices,faces};
@@ -91,7 +95,7 @@ export function nativeReliefParts(categories){
   return [...groups].map(([id,group])=>{
     if(group.length===1&&group[0].id===id)return group[0];
     const material=RELIEF_MATERIALS.find(category=>category.id===id);
-    return {...material,...(group.length===1?{vertices:group[0].vertices,faces:group[0].faces}:joinReliefMeshes(group))};
+    return {...material,...(group.length===1?{vertices:group[0].vertices,faces:group[0].faces}:joinMeshes(group))};
   });
 }
 
@@ -118,8 +122,17 @@ export function groupMaterials(model,count,assignments){
   if(count===undefined)count=4;
   assignments=normalizeAssignments(count,assignments);
   const palette=PALETTES[count];
-  const groups=palette.map((color,i)=>({id:count===4?['terrain','water','built','green'][i]:`material-${i+1}`,name:`Material ${i+1}`,color,vertices:[],faces:[],labels:[]}));
-  for(const part of model.categories||model.parts){const index=CATEGORIES.findIndex(c=>c.id===part.id);if(index<0)throw Error('Categoria desconeguda.');const group=groups[assignments[index]],offset=group.vertices.length/3;for(const v of part.vertices)group.vertices.push(v);for(const i of part.faces)group.faces.push(i+offset);if(part.faces.length)group.labels.push(part.name);}
-  const parts=groups.filter(p=>p.faces.length).map(p=>({...p,name:p.labels.join(' · '),vertices:new Float32Array(p.vertices),faces:new Uint32Array(p.faces)}));
+  const groups=palette.map(()=>[]);
+  for(const part of model.categories||model.parts){
+    const index=CATEGORIES.findIndex(c=>c.id===part.id);
+    if(index<0)throw Error('Categoria desconeguda.');
+    groups[assignments[index]].push(part);
+  }
+  const parts=groups.flatMap((group,i)=>{
+    const labels=group.filter(p=>p.faces.length).map(p=>p.name);
+    if(!labels.length)return [];
+    const id=count===4?['terrain','water','built','green'][i]:`material-${i+1}`;
+    return [{id,name:labels.join(' · '),color:palette[i],labels,...joinMeshes(group)}];
+  });
   return {...model,parts,materialCount:count,materialsUsed:parts.length,provenance:{...model.provenance,materials:{requested:count,assignments,colors:palette}}};
 }

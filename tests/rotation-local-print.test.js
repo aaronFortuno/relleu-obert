@@ -51,6 +51,19 @@ test('rotated model uses local DEM, keeps dimensions and leaves printer setup to
 });
 test('local inputs replace the intended source layers and avoid downloading global elevation tiles',async()=>{
   const localBuildings=importBuildings(await readFile(new URL('../public/data/tamariu-buildings-icgc.geojson',import.meta.url),'utf8'),'test.geojson'),localDEM={metadata:{provider:'GeoTIFF local'}},previous=globalThis.fetch,requests=[];
-  globalThis.fetch=async url=>{requests.push(String(url));assert(!String(url).endsWith('.webp'));assert(!String(url).startsWith('https:'));return new Response(await readFile(new URL('../public/'+String(url).replace(/^\.\//,''),import.meta.url)));};
-  try{const data=await loadRegion({sample:true,localDEM,localBuildings,decodeElevation:()=>{throw Error('Global DEM should not decode.');}});assert.equal(data.localDEM,localDEM);assert.equal(data.meta.buildings.provider,'GeoJSON local');assert.equal(data.features.filter(f=>f.properties.sourceLayer==='building').length,632);assert.equal(data.meta.elevationDecoding.method,'numeric GeoTIFF raster; no canvas readback');assert.equal(requests.length,5);}finally{globalThis.fetch=previous;}
+  globalThis.fetch=async url=>{
+    requests.push(String(url));
+    if(String(url)==='https://raw.githubusercontent.com/aaronFortuno/open-place-models/main/catalog.geojson')
+      return Response.json({type:'FeatureCollection',schemaVersion:1,features:[]});
+    return new Response(await readFile(new URL('../public/'+String(url).replace(/^\.\//,''),import.meta.url)));
+  };
+  try{
+    const data=await loadRegion({sample:true,localDEM,localBuildings,decodeElevation:()=>{throw Error('Global DEM should not decode.');}});
+    assert.equal(data.localDEM,localDEM);
+    assert.equal(data.meta.buildings.provider,'GeoJSON local');
+    assert.equal(data.features.filter(f=>f.properties.sourceLayer==='building').length,632);
+    assert.equal(data.meta.elevationDecoding.method,'numeric GeoTIFF raster; no canvas readback');
+    assert.deepEqual(requests.sort(),['./data/14-8337-6086.pbf','./data/14-8337-6087.pbf','./data/14-8338-6086.pbf',
+      './data/14-8338-6087.pbf','./data/tamariu.json','https://raw.githubusercontent.com/aaronFortuno/open-place-models/main/catalog.geojson']);
+  }finally{globalThis.fetch=previous;}
 });

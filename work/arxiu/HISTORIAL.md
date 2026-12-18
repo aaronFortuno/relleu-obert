@@ -1,6 +1,24 @@
 # Historial i validacions de Relleu Obert
 
+## RO-065 — Rendiment del motor
+
+2026-12-18 · v0.25.11. Els triangles simples s’extrudeixen directament, les capçades comparteixen la topologia i el pinzell reaprofita l’índex de posicions ocupades. El terreny només retalla les cel·les amb vores i el Relleu pur reutilitza les mostres de la fila anterior. Les agrupacions reserven els buffers finals d’una sola vegada.
+
+Medianes de tres execucions en processos independents amb Node 24, comparades amb la v0.25.10. Repetir amb `node scripts/benchmark-engine.mjs rajadell` o substituir l’últim argument pel cas de la taula. Només Rajadell usa cartografia real local, amb 150 mm de costat i resolució 24. Generació sense descàrrega, visor ni laminació. Pic de memòria resident de tot el procés, incloses l’agrupació i l’edició.
+
+| Cas | Triangles | Generació (ms) | Pinzell de 120 punts (ms) | Pic (MiB) |
+|---|---:|---:|---:|---:|
+| terrain | 294.912 | 803 → 110 | — | 255 → 106 |
+| forest | 748.352 | 1.701 → 106 | 1.701 → 30 | 367 → 143 |
+| mixed | 645.760 | 2.011 → 421 | 815 → 23 | 354 → 153 |
+| pure | 1.204.152 | 358 → 303 | 112 → 92 | 168 → 175 |
+| rajadell | 300.640 | 4.209 → 3.795 | 378 → 15 | 404 → 325 |
+
+Coincideixen les empremtes de vèrtexs i cares per capa, agrupats en un material i després del traç quan s’aplica. El pic de Relleu pur puja 7 MiB en aquesta prova. A Rajadell la fase de superfícies encara triga uns 1.150 ms. El canvi d’edificis transmet al visor totes les capes modificades, incloses les pendents d’una resposta descartada. Els ferrocarrils sense perfil mesurat agrupen vèrtexs consecutius molt propers amb una tolerància màxima de 0,01 mm. Comprovat amb un revolt sintètic i amb el carrilet de la Garrotxa.
+
 ## RO-014 — Marc per penjar
+
+2026-12-18 · v0.25.11. Les claus de papallona i les pestanyes ocupen el buit dels marcs oberts quan hi caben sense envair el reforç del penjador. Amb pestanyes i placa de 200 mm, un marc obert per a una maqueta de 200 × 200 mm passa de sis plaques a quatre. Pendent de validació física.
 
 2026-12-17 · v0.25.10. El costat útil de la placa determina els talls del marc. Es conserven les ranures, les pestanyes i els angles. El fons dividit requereix 4 mm o més. Les claus de papallona de 2,4 mm s’insereixen pel darrere en buits de 2,6 mm. Les unions dels marcs penjats requereixen adhesiu i una prova de resistència.
 

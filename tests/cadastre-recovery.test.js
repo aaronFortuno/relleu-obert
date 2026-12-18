@@ -10,18 +10,20 @@ test('area rejection is classified from the service text, distinct from generic 
  assert.throws(()=>parseCadastreGML(exception('Database unavailable')),e=>e.code==='CADASTRE_SERVICE');
 });
 test('a rejected parent becomes four sections per kind, valid empties retained and duplicates removed',async()=>{
- let active=0,peak=0,calls=0;const [west,south]=cadastreQuery(bbox).bbox;
+ let active=0,peak=0,calls=0,receivedBytes=0;const [west,south]=cadastreQuery(bbox).bbox;
  const result=await fetchCadastralBuildings(bbox,async url=>{
    calls++;active++;peak=Math.max(active,peak);
    try{
     await new Promise(r=>setTimeout(r,2));const p=new URL(url).searchParams,b=p.get('bbox').split(',').map(Number),kind=p.get('typenames')==='BU.BUILDING'?'Building':'BuildingPart';
     const large=(b[2]-b[0])*(b[3]-b[1])>1e6;
     const empty=b[0]===west&&b[1]===south;
-    return new Response(large?exception('Area of extension out of limits'):gml(kind,empty?[]:kind==='Building'?['A']:['A_part1']));
+    const body=large?exception('Area of extension out of limits'):gml(kind,empty?[]:kind==='Building'?['A']:['A_part1']);
+    receivedBytes+=Buffer.byteLength(body);
+    return new Response(body);
    }finally{active--;}
  });
  assert.equal(calls,10);assert.equal(peak,2);assert.equal(result.features.length,1);
- assert.deepEqual(result.metadata.query,{requests:10,subdivisions:2,duplicates:4});
+ assert.deepEqual(result.metadata.query,{requests:10,subdivisions:2,duplicates:4,blocks:1,receivedBytes});
  assert.equal(result.metadata.buildingCount,1);assert.equal(result.metadata.partCount,1);
 });
 test('one bad section rejects the complete result; unknown service errors are not subdivided',async()=>{

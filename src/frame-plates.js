@@ -20,6 +20,27 @@ function addKeys(items,part,count,columns,cx,cy){
   }
 }
 
+// Cut the usable opening down to the tile in its own coordinates. Reserve
+// the whole top strip occupied by the 30 mm hanger reinforcements, even if
+// only one side of the opening has a screw.
+function freeWindow(plan,{x,y,width,height}){
+  const [w,h]=plan.outer;
+  const lip=plan.rim+plan.gap+plan.ledge;
+  const top=plan.hangers.length?Math.max(lip,30):lip;
+  return {
+    x0:Math.max(0,lip-x),x1:Math.min(width,w-lip-x),
+    y0:Math.max(0,lip-y),y1:Math.min(height,h-top-y),
+  };
+}
+
+function fillWindow(items,{x0,x1,y0,y1},insert,left){
+  const nx=Math.floor((x1-x0-clearance)/pitch),ny=Math.floor((y1-y0-clearance)/pitch);
+  if(nx<1||ny<1||!left)return left;
+  const count=Math.min(left,nx*ny);
+  addKeys(items,insert,count,nx,(x0+x1)/2,(y0+y1)/2);
+  return left-count;
+}
+
 export function packFramePlates({plan,pieces,insert,joins,keys}){
   const {bed,display,width,height,ledge}=plan;
   let left=joins.length;
@@ -41,7 +62,30 @@ export function packFramePlates({plan,pieces,insert,joins,keys}){
       if(j===nx*ny-1||i===pieces.length-1){plates.push(plate(items));items=[];}
     });
   }else{
-    for(const {part} of pieces)plates.push(plate([{part,x:0,y:0}]));
+    // Keep the frame first and in assembly order: the diagram and file
+    // names use its plate number. The four tabs are one prearranged STL.
+    let tabs=keys&&plate([{part:keys,x:0,y:0}]);
+    for(const tile of pieces){
+      const items=[{part:tile.part,x:0,y:0}];
+      if(plan.backing==='open'){
+        const area=freeWindow(plan,tile);
+        if(tabs&&area.x1-area.x0>=tabs.width+2*clearance&&area.y1-area.y0>=tabs.height+2*clearance){
+          const tab=tabs.items[0];
+          tab.x+=area.x0+clearance;tab.y+=area.y0+clearance;
+          items.push(tab);
+          area.x0+=tabs.width+clearance;
+          tabs=null;
+        }
+        left=fillWindow(items,area,insert,left);
+      }
+      plates.push(plate(items));
+    }
+    // No opening (solid back), or one too small for the tab set. Use the
+    // unused strip alongside the tabs before allocating another plate.
+    if(tabs){
+      left=fillWindow(tabs.items,{x0:tabs.width,x1:bed,y0:0,y1:bed},insert,left);
+      plates.push(plate(tabs.items));
+    }
   }
   const n=Math.floor(bed/pitch);
   while(left){
@@ -49,7 +93,6 @@ export function packFramePlates({plan,pieces,insert,joins,keys}){
     addKeys(items,insert,count,n,0,0);
     plates.push(plate(items));left-=count;
   }
-  if(keys)plates.push(plate([{part:keys,x:0,y:0}]));
   for(const [i,p] of plates.entries()){
     if(Math.max(p.width,p.height)>bed+1e-4)throw new RangeError('splitError');
     p.name=String(i+1).padStart(2,'0')+'-'+p.items[0].part.id+'.stl';
@@ -102,8 +145,8 @@ export function frameArchive(kit,t){
   const files={};
   for(const plate of plates){
     const n=plate.items.filter(i=>i.part===insert).length;
-    const label=plate.items[0].part===kit.keys?t.tabsFile:
-      [p.display&&plate.items.length>n?t.trays+' × '+(plate.items.length-n):'',n?t.joints+' × '+n:''].filter(Boolean).join(' · ');
+    const label=[p.display&&plate.items.length>n?t.trays+' × '+(plate.items.length-n):'',
+      plate.items.some(i=>i.part===kit.keys)?t.tabsFile+' × 4':'',n?t.joints+' × '+n:''].filter(Boolean).join(' · ');
     lines.push([plate.name,mm([plate.width,plate.height]),label].filter(Boolean).join(' · '));
     files[plate.name]=binarySTL(platePart(plate));
   }

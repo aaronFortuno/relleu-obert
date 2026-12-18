@@ -1,5 +1,11 @@
 # Canvis
 
+## v0.25.11 — 2026-12-18
+
+- Generació més ràpida del terreny i dels boscos, especialment en editar arbres amb el pinzell. L’agrupació per materials també necessita menys còpies de les malles.
+- Quan un canvi d’edificis afecta un pont o el terreny, el visor actualitza també aquestes capes. Els revolts ferroviaris amb punts gairebé coincidents ja no fan perdre tot el tram per aquest motiu.
+- Els marcs dividits aprofiten l’espai lliure de les plaques per imprimir les claus i les pestanyes, respectant els reforços del penjador.
+
 ## v0.25.10 — 2026-12-17
 
 - A «Extres → Marcs i expositors», els marcs més grans que la placa es divideixen automàticament. Les peces s’uneixen amb claus de papallona pel darrere. Cal reforçar les juntes amb adhesiu abans de penjar-les.

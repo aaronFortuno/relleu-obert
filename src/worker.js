@@ -18,6 +18,7 @@ import {normalizeBasicObjects} from './basic-object-settings.js';
 import Module from 'manifold-3d';
 import wasmURL from 'manifold-3d/manifold.wasm?url';
 import {createProcessingTiming} from './processing-timing.js';
+import {modelChanges} from './model-changes.js';
 import {generationErrorReason} from './generation-error.js';
 let current,api,fencePart=null,horizontalState=null,horizontalSurfaces=[],fences=[],objects=[],objectState=null;
 const surfaceModel=()=>horizontalState?.model??current;
@@ -88,13 +89,13 @@ function perforatePiece(piece,pins){
   return {...drilled,categories:undefined};
 }
 const BUILD_STAGES=['terrain','transport','buildings','vegetation'];
-function postChangedModel(previous,next,flags={},type='model'){
-  const changedCategories=new Set();
-  for(const part of previous.categories)if(!next.categories.includes(part))changedCategories.add(part.id);
-  for(const part of next.categories)if(!previous.categories.includes(part))changedCategories.add(part.id);
-  const categories=next.categories.filter(part=>changedCategories.has(part.id));
+function postChangedModel(previous,next,flags={},type='model',include){
+  const {changedCategories,categories}=modelChanges(previous,next,include);
+  // User objects, horizontal surfaces and brush strokes do not change the
+  // building footprints used to snap a contour.
+  const refreshContours=type==='model'&&!flags.vegetation&&!flags.relief;
   self.postMessage({type,model:{...next,parts:undefined,reliefGrid:undefined,categories},
-    changedCategories:[...changedCategories],contourTargets:contourTargets(),...flags});
+    changedCategories,...(refreshContours?{contourTargets:contourTargets()}:{}),...flags});
 }
 function buildObserver(timing,pureRelief){
   const stages=pureRelief?['terrain']:BUILD_STAGES;
@@ -210,10 +211,15 @@ try{
     const before=visibleModel();
     const report=message=>{timing?.mark('buildings',message);progress(message);};
     current=updateBuildings(current,data.layer,data.options,report);
+    let edits={};
     if((horizontalSurfaces.length||objects.length)&&current.context){
       const horizontal=await refreshHorizontal(current),placed=await refreshObjects();
-      postChangedModel(before,visibleModel(),{buildings:true,timing:timing?.finish(),...horizontal,...placed,...await refreshFences(current)});
-    }else self.postMessage({type:'model',model:{...current,parts:undefined,categories:current.categories.filter(p=>['buildings','trees','roads','railways'].includes(p.id))},buildings:true,timing:timing?.finish(),contourTargets:contourTargets()});
+      edits={...horizontal,...placed,...await refreshFences(current)};
+    }else if(fences.length&&(before.context?.ground!==current.context?.ground||data.includeCategories?.includes('terrain'))){
+      edits=await refreshFences(current);
+    }
+    // A replacement bridge or a rejected support can also rebuild terrain.
+    postChangedModel(before,visibleModel(),{buildings:true,timing:timing?.finish(),...edits},'model',data.includeCategories);
   }
   if(data.type==='transport'){
     if(!api&&(data.options.estimatedTunnels||data.options.majorRoads)){

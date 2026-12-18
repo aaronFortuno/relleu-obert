@@ -68,7 +68,8 @@ function grow(array,minimum){
 function skinBuilder(bounds,grid,toBase=false,bottomAt){
   const {left,bottom}=bounds,{resolution:n,rows=n,width,height}=grid;
   const nodes=sampleBounds(bounds),stride=nodes.right-nodes.left+1;
-  const integer=new Uint32Array(stride*(nodes.top-nodes.bottom+1));
+  // Empty materials need no grid-sized vertex index.
+  let integer;
   const trim=fractionalBounds(bounds)?reliefBoundsClipper(bounds):null;
   const intersections=new Map(),boundary=new Map(),edgeStride=2**24;
   let vertices=new Float32Array(1024),faces=new Uint32Array(1024),nv=0,nf=0;
@@ -79,6 +80,7 @@ function skinBuilder(bounds,grid,toBase=false,bottomAt){
     if(vx===Math.fround((ix-left)*width/n))x=ix;
     if(vy===Math.fround((iy-bottom)*height/rows))y=iy;
     const lattice=Number.isInteger(x)&&Number.isInteger(y);
+    if(lattice)integer??=new Uint32Array(stride*(nodes.top-nodes.bottom+1));
     const key=lattice?(y-nodes.bottom)*stride+x-nodes.left:vx+','+vy;
     const found=lattice?integer[key]:intersections.get(key);
     if(found)return found-1;
@@ -149,12 +151,16 @@ function skinBuilder(bounds,grid,toBase=false,bottomAt){
     return replacements;
   }
   function patch(poly){
-    const ids=poly.map(vertex);
-    for(let i=1;i+1<ids.length;i++){
-      const a=ids[0],b=ids[i],c=ids[i+1];
-      if(a===b||b===c||a===c)continue;
-      edge(a,b,nf);edge(b,c,nf);edge(c,a,nf);
-      tri(a,b,c);tri(a+1,c+1,b+1);
+    if(poly.length<3)return;
+    const a=vertex(poly[0]);
+    let b=vertex(poly[1]);
+    for(let i=2;i<poly.length;i++){
+      const c=vertex(poly[i]);
+      if(a!==b&&b!==c&&a!==c){
+        edge(a,b,nf);edge(b,c,nf);edge(c,a,nf);
+        tri(a,b,c);tri(a+1,c+1,b+1);
+      }
+      b=c;
     }
   }
   return {
@@ -264,7 +270,7 @@ export function coverageSkins(grid,bounds,coastal=false){
       return {rings,left,right,bottom,top};
     });
   }):null;
-  let activeChannels=[];
+  let activeChannels;
   const builders=!coastal||layered?Array.from({length:5},()=>skinBuilder(bounds,grid)):[];
   const sea=coastal?skinBuilder(bounds,grid,true):null;
   const core=coastal?skinBuilder(bounds,grid,true):null;
@@ -274,7 +280,7 @@ export function coverageSkins(grid,bounds,coastal=false){
   };
   const kindAt=p=>p[3]>p[4]?(p[3]>p[5]?0:2):(p[4]>p[5]?1:2);
   function dryPatch(kind,poly,a,b,c){
-    if(!activeChannels.length){builders[kind].patch(poly);return;}
+    if(!activeChannels?.length){builders[kind].patch(poly);return;}
     let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
     for(const [x,y]of poly){left=Math.min(left,x);right=Math.max(right,x);bottom=Math.min(bottom,y);top=Math.max(top,y);}
     const crossing=activeChannels.filter(p=>p.left<right&&p.right>left&&p.bottom<top&&p.top>bottom);
@@ -317,12 +323,14 @@ export function coverageSkins(grid,bounds,coastal=false){
       if(!layered)return;
     }
     if(a[6]>0||b[6]>0||c[6]>0){
+      if(a[6]>0&&b[6]>0&&c[6]>0){builders[3].patch(poly);return;}
       const water=clip(poly,p=>p[6]);
       if(water.length>=3)builders[3].patch(water);
       poly=clip(poly,p=>-p[6]);
       if(poly.length<3)return;
     }
-    if(poly.some(p=>p[7]>0)){
+    if(a[7]>0&&b[7]>0&&c[7]>0){dryPatch(4,poly,a,b,c);return;}
+    if(forestWeights&&poly.some(p=>p[7]>0)){
       const forest=clip(poly,p=>p[7]);
       if(forest.length>=3)dryPatch(4,forest,a,b,c);
       poly=clip(poly,p=>-p[7]);
@@ -339,11 +347,20 @@ export function coverageSkins(grid,bounds,coastal=false){
       if(region.length>=3)dryPatch(kind,region,a,b,c);
     }
   }
-  for(let y=bottom;y<top;y++)for(let x=left;x<right;x++){
-    activeChannels=channelColumns?.[x]?.filter(p=>p.bottom<y+1&&p.top>y)??[];
-    const a=point(x,y),b=point(x+1,y),c=point(x+1,y+1),d=point(x,y+1);
-    const i=y*n+x;
-    visitReliefCell(a,b,c,d,diagonals[i],centreHeights?.[i],triangle);
+  // Adjacent cells share their samples. Keep one scanline, not four fresh
+  // points per cell or a second copy of the entire elevation grid.
+  const row=Array.from({length:right-left+1},(_,i)=>point(left+i,bottom));
+  for(let y=bottom;y<top;y++){
+    let a=row[0],d=row[0]=point(left,y+1);
+    for(let x=left;x<right;x++){
+      const column=channelColumns?.[x];
+      activeChannels=column?.length?column.filter(p=>p.bottom<y+1&&p.top>y):null;
+      const b=row[x-left+1],c=point(x+1,y+1);
+      row[x-left+1]=c;
+      const i=y*n+x;
+      visitReliefCell(a,b,c,d,diagonals[i],centreHeights?.[i],triangle);
+      a=b;d=c;
+    }
   }
   const skins=builders.map(builder=>builder.finish());
   if(coastal){
