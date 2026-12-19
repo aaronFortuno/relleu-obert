@@ -1885,7 +1885,7 @@ function prepareBuildingGeometry(ctx,config,progress,preview,measure=(_phase,run
       if(profile?.parts)shapedRoofs++;if(profile?.fallback)fallbackRoofs++;
       append(mesh,solid);buildingCount+=count;if(p.height_estimated||!valid)approximate+=count;if(buildingMode==='limited'&&h>maxBuildingHeight)limited+=count;
       volumes.push({id:id??null,family:p.family??null,fragments:count,roof:solid.roof??null,roofShape:solid.roofShape||'flat',roofFallback:profile?.fallback||null,roofSource:p.roofSource||null,roofMetadata:profile?.metadata||null,baseOffsetMM:profile?.baseOffsetMM||0,estimated:!!p.height_estimated||!valid,
-        ...(p.landmark?{landmark:p.landmark}:{})});
+        ...(p.height_method?{heightMethod:p.height_method}:{}),...(p.landmark?{landmark:p.landmark}:{})});
     }
   }
   if(omitted)warnings.push(`Edificis omesos per geometria invàlida: ${omitted}.`);

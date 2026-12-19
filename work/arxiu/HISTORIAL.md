@@ -2,6 +2,19 @@
 
 ## RO-067 — Fonts internacionals d’edificis
 
+2026-12-19 · v0.25.19. [Selecció automàtica i criteris d’altura](../../SOURCES.md#fonts-internacionals-dedificis-v02519). S’han consultat els serveis de l’IGN, del Govern d’Andorra i de Lisboa amb resposta GeoJSON accessible des del navegador. La consulta gran de París va retornar 1.455 identificadors únics en dues pàgines, 1.334 amb altura pròpia. La BTA i Edificado no donen cap altura relativa directament.
+
+Controls del motor amb dades reals, 400 × 400 m, peça de 150 mm, resolució 24, exageració ×1, sense arbres. El canvi de font ha conservat la malla de terreny als quatre retalls. Les dues columnes de volums compten fragments generats després del retall. Les altures fan referència als contorns oficials consultats abans del retall final.
+
+| Retall i centre | Volums OSM | Volums amb tria automàtica | Alçades |
+|---|---:|---:|---|
+| París 48.852, 2.3425 | 405 | 393 | 387 contorns, 339 IGN, 3 per plantes, 18 OpenFreeMap i 27 per defecte |
+| Andorra la Vella 42.5065, 1.52 | 107 | 614 | 602 contorns, 3 OpenFreeMap, 22 Microsoft i 577 per defecte |
+| Lisboa 38.7105, −9.1375 | 409 | 407 | 412 contorns, 339 OpenFreeMap i 73 per defecte |
+| Porto 41.146, −8.613 | 957 | 964 | 11 deteccions complementàries amb altura estimada |
+
+Microsoft aporta 7.369 deteccions a Andorra i 5.780.566 a Portugal. Després de quantificar a decímetres, 7.209 i 209.495 tenen altura positiva respectivament. S’han descodificat i verificat els límits dels 911 blocs dels tres països, 135.681.282 bytes en total. Els blocs nous ocupen 85.494.547 bytes. Han passat 160 proves locals, la compilació i la revisió del selector a 1280 × 720, inclosa la tria manual i el retorn a automàtica. Pendent de validació visual de l’usuari. Sense exportar 3MF.
+
 2026-12-19 · v0.25.18. No s’ha localitzat cap servei obert equivalent al Catastre per a Tetuan. La tessel·la 0d1 de Google Open Buildings v3 no aporta petjades al centre consultat. Els PMTiles d’inspecció d’Overture no tenen garanties de producció. La [distribució de Microsoft del Marroc](../../SOURCES.md#petjades-complementàries-del-marroc-v02518) té 98 particions originals, 3.360.484 deteccions i cap altura positiva. Els 370 blocs es descodifiquen amb els límits correctes. Ocupen 50.186.735 bytes en total. El bloc dels tres controls ocupa 316.070 bytes.
 
 Controls locals de 500 × 500 m amb OpenFreeMap del 14 de desembre, elevació Mapzen, peça de 150 mm, resolució 24 i exageració ×1. El canvi de font conserva el mateix terreny. Es compten volums generats, no immobles reals.

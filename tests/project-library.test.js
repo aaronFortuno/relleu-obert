@@ -32,6 +32,17 @@ const horizontalSurfaces=[
 ];
 const objects=[{shape:'cylinder',position:[1.75,42.16],widthMM:4,depthMM:6,heightMM:8,rotation:45}];
 
+test('desar i compartir conserva la tria automàtica o manual de les fonts internacionals',()=>{
+  for(const buildingSource of ['auto','andorra','ignfr','lisboa']){
+    const project={...settings,strokes:[],mapZoom:13,options:{...settings.options,buildingSource}};
+    const storage=memoryStorage();
+    saveProject(storage,{name:'Model',settings:project});
+    assert.equal(readProjects(storage)[0].settings.options.buildingSource,buildingSource);
+    const url=new URL(projectLink('https://example.test/',project));
+    assert.equal(readProjectLink(url.hash).options.buildingSource,buildingSource);
+  }
+});
+
 test('a shared Morocco model retains the optional building layer',()=>{
   const project={...settings,placeName:'Tetuan',pose:{...settings.pose,center:[35.572,-5.371]},
     strokes:[],mapZoom:13,options:{...settings.options,buildingSource:'microsoft'}};

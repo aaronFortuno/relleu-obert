@@ -1,7 +1,7 @@
 import {gunzipSync} from 'fflate';
 import Pbf from 'pbf';
 import {polygonOps} from './polygon-ops.js';
-import {footprintBlocks,footprintDate} from './footprint-coverage.js';
+import {footprintBlocks,footprintDate,footprintDates} from './footprint-coverage.js';
 
 const pc=polygonOps(1e-10);
 const provider='Microsoft Global ML Building Footprints';
@@ -90,7 +90,7 @@ export function supplementBuildings(osm,items,bbox){
     detections:items.length,filtered:matched,omitted},warnings:omitted?['Microsoft: '+omitted+' deteccions amb geometria conflictiva omeses.']:[]};
 }
 
-export async function fetchMicrosoftBuildings(bbox,osm,fetcher=fetch){
+export async function fetchDetections(bbox,fetcher=fetch){
   const blocks=footprintBlocks(bbox);
   if(!blocks.length)throw Error('Microsoft: fora de cobertura. Tria OpenStreetMap.');
   const items=[];
@@ -102,7 +102,13 @@ export async function fetchMicrosoftBuildings(bbox,osm,fetcher=fetch){
     if(items.length+candidates.length>20000)throw Error('Microsoft: més de 20.000 deteccions. Apropa el mapa o tria OpenStreetMap.');
     items.push(...candidates);
   }
+  return {blocks,items,sourceDate:footprintDates[blocks[0][0].slice(0,2)]};
+}
+
+export async function fetchMicrosoftBuildings(bbox,osm,fetcher=fetch){
+  const {blocks,items,sourceDate}=await fetchDetections(bbox,fetcher);
   const layer=supplementBuildings(osm,items,bbox);
+  layer.metadata.sourceDate=sourceDate;
   layer.metadata.blocks=blocks.map(b=>b[0]);
   return layer;
 }

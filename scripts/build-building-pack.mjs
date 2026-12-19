@@ -6,7 +6,8 @@ import {createInterface} from 'node:readline';
 import {freemem} from 'node:os';
 import Pbf from 'pbf';
 
-const folder='output/footprints', destination='public/data/footprints';
+import {folder,prefix,suffix} from './footprint-country.mjs';
+const destination='public/data/footprints';
 const sources=JSON.parse(fs.readFileSync(folder+'/sources.json','utf8'));
 const index=[],dates=new Set(sources.map(t=>t.date));
 if(dates.size!==1)throw Error('Cal distingir les dates del conjunt.');
@@ -61,7 +62,7 @@ for(const {id,url} of sources){
     if(row.length<7){skipped++;continue;}
     rows.push(row);total++;if(row[0])withHeight++;
   }
-  block('ma-'+id+'-',rows);
+  block(prefix+'-'+id+'-',rows);
 }
-fs.writeFileSync('src/footprint-index.json',JSON.stringify({date:[...dates][0],blocks:index})+'\n');
+fs.writeFileSync('src/footprint-index'+suffix+'.json',JSON.stringify({date:[...dates][0],blocks:index})+'\n');
 console.log({blocks:index.length,total,skipped,bytes,withHeight});

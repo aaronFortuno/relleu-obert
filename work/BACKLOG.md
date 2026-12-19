@@ -33,7 +33,7 @@ v0.25.17 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](..
 
 ### RO-067 — Fonts internacionals d’edificis
 
-v0.25.18 · [OpenStreetMap + Microsoft al Marroc](arxiu/HISTORIAL.md#ro-067--fonts-internacionals-dedificis). Pendent de validació de l’usuari als carrerons de la medina de Tetuan, als pavellons Varela i a l’avinguda Mohammed V. Revisar falsos positius i volums agrupats abans d’ampliar el sistema. Prioritzar fonts locals amb altures documentades.
+v0.25.19 · [Tria automàtica i fonts internacionals](arxiu/HISTORIAL.md#ro-067--fonts-internacionals-dedificis). Validar Tetuan (medina, Varela i Mohammed V), París, Lisboa, Porto i Andorra la Vella. Revisar deteccions agrupades, fronteres i volumetria de la BTA, on encara predominen les altures de 6 m. Buscar fonts d’altures relatives documentades per a Andorra i Portugal.
 
 ### RO-066 — Recuperar una impressió interrompuda
 

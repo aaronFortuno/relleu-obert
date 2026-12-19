@@ -5,11 +5,11 @@ import {pipeline} from 'node:stream/promises';
 import {createWriteStream} from 'node:fs';
 
 const base='https://minedbuildings.z5.web.core.windows.net/global-buildings/';
-const folder='output/footprints';
+import {folder,country} from './footprint-country.mjs';
 await fs.mkdir(folder,{recursive:true});
 const response=await fetch(base+'dataset-links.csv');
 if(!response.ok)throw Error('No es pot llegir l’índex de Microsoft.');
-const entries=(await response.text()).split(/\r?\n/).filter(row=>row.startsWith('Morocco,')).map(row=>{
+const entries=(await response.text()).split(/\r?\n/).filter(row=>row.startsWith(country+',')).map(row=>{
   const [,id,url,,date]=row.split(',');
   if(!/^[0-3]{9}$/.test(id)||!url.startsWith(base)||!url.endsWith('.csv.gz'))throw Error('Format d’índex desconegut.');
   return {id,url,date};

@@ -1,4 +1,4 @@
-const BUILDING_PROVIDERS={icgc:'ICGC',osm:'OpenStreetMap',osm3d:'OpenStreetMap · cobertes i parts',catastre:'Catastre · parts (Espanya)',microsoft:'OpenStreetMap + Microsoft'};
+const BUILDING_PROVIDERS={ignfr:'IGN France · BD TOPO®',lisboa:'Lisboa · Edificado',andorra:'Andorra · BTA 2019',auto:'Automàtica',icgc:'ICGC',osm:'OpenStreetMap',osm3d:'OpenStreetMap · cobertes i parts',catastre:'Catastre · parts (Espanya)',microsoft:'OpenStreetMap + Microsoft'};
 export const TERRAIN_REMOTE='Mapterhorn / Mapzen';
 export function buildingProviderLabel(source){return Object.hasOwn(BUILDING_PROVIDERS,source)?BUILDING_PROVIDERS[source]:'Font desconeguda';}
 export function describeSources({terrainProvider=null,terrainWasLocal=false,buildingSource='osm',localDEM=null,localBuildings=null,pendingTerrain=false,pendingBuildings=false}){

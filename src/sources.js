@@ -1,6 +1,8 @@
 import {VectorTile} from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import {inCatalonia,fetchOfficialBuildings,combineBuildings} from './buildings.js';
+import {buildingSources,defaultBuildingSource} from './building-coverage.js';
+import {buildingProviderLabel} from './source-options.js';
 import {loadTerrain,loadPreferredTerrain,loadBridgeTerrain,oceanTilePredicate} from './terrain-provider.js';
 import {loadReliefCoverage,loadReliefLakes,RELIEF_COVERAGE_SOURCE,RELIEF_LAKE_SOURCE} from './relief-coverage.js';
 import {extendBridgeTiles} from './bridge-tile-coverage.js';
@@ -171,7 +173,28 @@ export async function loadBoundaryLayer(region,styles,scale){
 async function decodeDEM(blob,t){
   const decoder=await import('./dem-browser.js');return decoder.decodeDEM(blob,t);
 }
-export const defaultBuildingSource=bbox=>inCatalonia(bbox)?'icgc':'osm';
+export {defaultBuildingSource};
+async function internationalLayer(source,bbox,osm,progress){
+  if(!buildingSources(bbox).includes(source))throw Error(buildingProviderLabel(source)+': fora de cobertura.');
+  progress(buildingProviderLabel(source)+'…');
+  const load=source==='ignfr'?(await import('./fr-buildings.js')).fetchFrenchBuildings:
+    source==='andorra'?(await import('./ad-buildings.js')).fetchAndorranBuildings:
+    (await import('./pt-buildings.js')).fetchPortugueseBuildings;
+  const layer=await load(bbox);
+  if(!layer.features.length)throw Error(buildingProviderLabel(source)+': cap edifici disponible en aquest retall.');
+  let detections=[];
+  if(source==='andorra'&&buildingSources(bbox).includes('microsoft')){
+    try{
+      const {fetchDetections}=await import('./microsoft-buildings.js');
+      const data=await fetchDetections(bbox);
+      detections=data.items;
+      layer.metadata.heightSupplement={provider:'Microsoft Global ML Building Footprints',license:'CDLA Permissive 2.0',sourceDate:data.sourceDate};
+    }catch{layer.warnings.push('No s’han pogut consultar les altures estimades de Microsoft. Es mantenen els contorns de la BTA.');}
+  }
+  const combined=combineBuildings(osm,layer,{transferHeights:true,detections});
+  if(combined.metadata.conflicts)layer.warnings.push('Alguns contorns no s’han pogut contrastar amb la font complementària.');
+  return {...combined,warnings:layer.warnings};
+}
 const buildingLayers=new WeakMap();
 export async function loadBuildingLayer(region,{source=defaultBuildingSource(region.meta.bbox),localBuildings,onBatch}={},progress=()=>{}){
   if(localBuildings)return {features:localBuildings.features,metadata:localBuildings.metadata,source:'local',warnings:['Els edificis del GeoJSON local substitueixen tota la capa: els que faltin al fitxer no es completen automàticament.']};
@@ -195,6 +218,8 @@ export async function loadBuildingLayer(region,{source=defaultBuildingSource(reg
     const base=(import.meta.env?.BASE_URL||'./')+'data/',official=region.meta.officialBuildings?await(await get(base+region.meta.officialBuildings)).json():await fetchOfficialBuildings(region.meta.bbox);
     if(!official.features.length)throw Error('ICGC: no hi ha edificis disponibles. Pots triar OpenStreetMap.');
     const combined=combineBuildings(osm,official);result={features:combined.features,metadata:combined.metadata,warnings:[]};
+  }else if(['ignfr','lisboa','andorra'].includes(source)){
+    result=await internationalLayer(source,region.meta.bbox,osm,progress);
   }else if(source==='microsoft'){
     progress('Completant les petjades d’OpenStreetMap amb Microsoft…');
     const {fetchMicrosoftBuildings}=await import('./microsoft-buildings.js');
@@ -358,7 +383,10 @@ export async function loadRegion({sample=true,bbox,pose,buildingSource,decodeEle
   const {models:singularModels,warnings:singularWarnings}=(await singulars)??{models:[],warnings:[]};
   terrainWarnings.push(...singularWarnings);
   const region={meta,features,vectorFeatures:features,terrainWarnings,dem,terrainRaster,bridgeDem,bridgeFeatures,incompleteBridgeIds,localDEM,infrastructure,singularModels};
-  const layer=await loadBuildingsRecoverably(source=>time('source.buildings',()=>loadBuildingLayer(region,{source,localBuildings},progress),{provider:localBuildings?'local':source}),buildingSource||defaultBuildingSource(meta.bbox),localBuildings?[]:buildingFallbacks);
+  const choices=buildingSources(meta.bbox);
+  const requested=!buildingSource||buildingSource==='auto'?choices[0]:buildingSource;
+  const fallbacks=[...buildingFallbacks,'microsoft','osm'].filter(s=>choices.includes(s)&&s!=='catastre');
+  const layer=await loadBuildingsRecoverably(source=>time('source.buildings',()=>loadBuildingLayer(region,{source,localBuildings},progress),{provider:localBuildings?'local':source}),requested,localBuildings?[]:fallbacks);
   if(layer.recovery){region.recovery=layer.recovery;region.meta={...region.meta,buildingRecovery:layer.recovery};}
   return applyBuildingLayer(region,layer);
 }

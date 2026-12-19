@@ -39,7 +39,7 @@ test('el retall de Tetuan carrega només els blocs locals, conserva el terreny i
     return new Response(await readFile(new URL('../public/'+url,import.meta.url)));
   };
   try{
-    assert.equal(defaultBuildingSource(medina),'osm');
+    assert.equal(defaultBuildingSource(medina),'microsoft');
     assert.equal(buildingProviderLabel('microsoft'),'OpenStreetMap + Microsoft');
     const layer=await loadBuildingLayer(region,{source:'microsoft'});
     assert(layer.metadata.microsoftAdded>10);

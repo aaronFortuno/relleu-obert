@@ -26,7 +26,7 @@ const timestamp=value=>typeof value==='string'&&Number.isFinite(Date.parse(value
 const optionRules={
   detail:oneOf(24,36,56),refineTerrain:boolean,streams:boolean,streamWidth:oneOf(0,1,1.5,2,3),waterwayDetail:oneOf('all','permanent','rivers'),reliefTrails:boolean,reliefTrailWidth:validReliefTrailWidth,
   exaggeration:value=>range(value,1,3),roadRise:oneOf(0,.5,1),railRise:oneOf(0,.5,1),trailWidth:oneOf(...TRAIL_WIDTH_MULTIPLIERS),
-  estimatedTunnels:boolean,majorRoads:boolean,buildingSource:oneOf('osm','osm3d','icgc','catastre','microsoft'),
+  estimatedTunnels:boolean,majorRoads:boolean,buildingSource:oneOf('osm','osm3d','icgc','catastre','microsoft','ignfr','lisboa','andorra','auto'),
   buildingMode:oneOf('limited','source','flat','none'),maxBuildingHeight:value=>range(value,1,1200),
   trees:boolean,treeType:oneOf('mixed','round','tall'),brushDensity:value=>range(value,.25,2),
   vegetationHeight:validVegetationHeight,vegetationNoise:validVegetationNoise,

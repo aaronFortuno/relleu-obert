@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {loadRegion,loadBuildingLayer,loadBoundaryLayer,applyBuildingLayer,defaultBuildingSource} from './sources.js';
-import {footprintBlocks} from './footprint-coverage.js';
+import {buildingSources} from './building-coverage.js';
 import {BOUNDARY_LEVELS,BOUNDARY_SAMPLES,DEFAULT_BOUNDARY_WIDTHS,MIN_BOUNDARY_WIDTH,MAX_BOUNDARY_WIDTH,
   activeBoundaries,boundaryPattern,validBoundaryWidth} from './relief-boundary-options.js';
-import {inCatalonia} from './buildings.js';
 import {createPlaceMap,MAX_PROJECT_SCALE} from './place-map.js';
 import {createPlaceSearchScheduler} from './place-search.js';
 import {PURE_RELIEF_RESOLUTIONS} from './pure-relief-mesh.js';
@@ -46,7 +45,7 @@ import {sourceError} from './generation-error.js';
 import {createBuildingUpdateScheduler} from './building-update-scheduler.js';
 import {createProjectBrushHistory} from './project-brush-history.js';
 import {withoutLastGesture} from './brush-coverage.js';
-import {TERRAIN_REMOTE} from './source-options.js';
+import {TERRAIN_REMOTE,buildingProviderLabel} from './source-options.js';
 import {buildRequest} from './build-request.js';
 import {DEFAULT_PLACE,recommendedPlace} from './recommended-places.js';
 import './style.css';
@@ -246,7 +245,7 @@ let contextLost=false;
 let landscapeMaterials={count:4,assignments:defaultAssignments(4)};
 let reliefMaterials={count:6,assignments:defaultReliefAssignments(6)};
 let selectedSize=null,exampleSelection=null,regularPureRelief=false;
-let selectedPose,tooLargeRegion=false,pendingBuildingLayer=null,icgcAvailable=true,buildingSourceExplicit=false;
+let selectedPose,tooLargeRegion=false,pendingBuildingLayer=null,recommendedSource='icgc';
 const size=()=>pieceDimensions(selectedSize);
 const resizeForm=$('#piece-resize-form'),resizeFields=$('#piece-resize-fields'),resizeApply=$('#piece-resize-apply');
 const resizeWidth=$('#piece-resize-width'),resizeHeight=$('#piece-resize-height');
@@ -815,17 +814,28 @@ function recoverRelief(error){
   flushTrees();
 }
 function syncBuildingSources(bbox){
-  const available=inCatalonia(bbox),select=$('#building-source');select.querySelector('[value=icgc]').disabled=!available;
-  const extra=select.querySelector('[value=microsoft]');
-  extra.hidden=extra.disabled=!footprintBlocks(bbox).length;
-  if(extra.disabled&&select.value==='microsoft'){
-    select.value=defaultBuildingSource(bbox);
-    buildingSourceExplicit=false;
-    if(region)buildingSourceDirty=true;
+  const select=$('#building-source'),before=requestedBuildingSource(),available=buildingSources(bbox);
+  recommendedSource=available[0];
+  for(const option of select.options){
+    option.hidden=option.disabled=option.value!=='auto'&&!available.includes(option.value);
   }
-  if(available!==icgcAvailable){const before=select.value;if(!buildingSourceExplicit||select.value==='icgc'&&!available)select.value=defaultBuildingSource(bbox);if(region&&before!==select.value)buildingSourceDirty=true;icgcAvailable=available;}
+  if(select.selectedOptions[0]?.disabled)select.value='auto';
+  if(region&&before!==requestedBuildingSource())buildingSourceDirty=true;
+}
+function requestedBuildingSource(){
+  const source=$('#building-source').value;
+  return source==='auto'?recommendedSource:source;
+}
+function displayedBuildingSource(){
+  if($('#building-source').value==='auto'&&region?.meta.buildingSource&&!buildingSourceDirty&&sameBounds(selection,region.meta.bbox))return region.meta.buildingSource;
+  return requestedBuildingSource();
 }
 function buildingInfo(){sourceSummary();const info=$('#building-info');if(isPure(model)){info.textContent=text('building.pureInfo');return;}const b=region.meta.buildings;
+  if(['andorra','lisboa','ignfr'].includes(region.meta.buildingSource)){
+    info.textContent=text('building.localProviderDetails',{provider:b.provider,count:formatNumber(b.officialCount),
+      heights:formatNumber(b.sourceHeights??0),estimated:formatNumber(b.osmHeights+b.mlHeights+(b.floorHeights??0)),fallback:formatNumber(b.fallback)});
+    return;
+  }
   if(region.meta.buildingSource==='microsoft'){
     info.textContent=text('building.microsoftDetails',{count:formatNumber(b.microsoftAdded),fallback:formatNumber(b.microsoftFallback)});
     return;
@@ -872,20 +882,20 @@ async function generate(autoTransport=false){
     processingRun={started:performance.now(),startedAt:new Date().toISOString(),schemaVersion:1,
       appVersion:$('#version-open').textContent.trim(),environment:'browser',
       selection:{name:requestedName,bbox:selection.slice(),mapZoom:placeMap.map.getZoom(),sample:useSample||null},
-      settings:{...settings,brushStrokeCount:brushStrokes.length,trailPointCount:trailPoints.length,routePointCount:routePoints.length,requestedBuildingSource:options.pureRelief?null:$('#building-source').value},
+      settings:{...settings,brushStrokeCount:brushStrokes.length,trailPointCount:trailPoints.length,routePointCount:routePoints.length,requestedBuildingSource:options.pureRelief?null:requestedBuildingSource()},
       reusedRegion:!reload,sources:[]};
   }
   try{
     if(reload){
       say(baseMessage('status.loadingTerrain'));
-      const source=$('#building-source').value;
+      const source=requestedBuildingSource();
       pendingCadastralBuild=!options.pureRelief&&source==='catastre';
       pendingFullRegion=await loadRegion({sample:useSample,bbox:selection,pose:options.selectionPose,pureRelief:options.pureRelief,panoramic,buildingSource:pendingCadastralBuild?'osm':source,buildingFallbacks:[lastValidBuildings?.source,defaultBuildingSource(selection),'osm'].filter(Boolean),onTiming:event=>processingRun?.sources.push(event)},say);
       pendingFullRegion.meta.name=requestedName;recoveryNotice=pendingFullRegion.recovery?.notice||'';
     }
     if(incremental){job='buildings';lock(true);}
     if(!options.pureRelief&&!reload&&buildingSourceDirty){
-      const source=$('#building-source').value;
+      const source=requestedBuildingSource();
       pendingBuildingLayer=await loadProjectBuildings(region,source,options,()=>incremental&&sameTerrain(options));
     }
     if(incremental){
@@ -919,7 +929,7 @@ async function generate(autoTransport=false){
 }
 
 function acceptBuildings(){
-  lastValidBuildings={source:region.meta.buildingSource,mode:model.provenance.options.buildingMode,height:model.provenance.options.maxBuildingHeight};
+  lastValidBuildings={preference:$('#building-source').value,source:region.meta.buildingSource,mode:model.provenance.options.buildingMode,height:model.provenance.options.maxBuildingHeight};
 }
 function recoverBuildings(error){
   const summary=job==='build'&&processingRun?generationErrorData(processingRun,error):null;
@@ -937,7 +947,8 @@ function recoverBuildings(error){
     $('#major-profiles').checked=!!applied.majorRoads;
   }
   if(lastValidBuildings){
-    const prior=lastValidBuildings;if(prior.source!=='local')$('#building-source').value=prior.source;
+    const prior=lastValidBuildings;
+    if(prior.source!=='local')$('#building-source').value=prior.preference==='auto'||!buildingSources(selection).includes(prior.source)?'auto':prior.source;
     $('#building-mode').value=prior.mode;$('#building-height').value=prior.height;
     buildingSourceDirty=false;
   }
@@ -979,11 +990,12 @@ function flushBuildingPreview(request){
   worker.postMessage({type:'preview-buildings',id:request.id,options:request.options,...request.next});
   request.next=null;
 }
-function loadProjectBuildings(targetRegion,source,options,isCurrent){
+async function loadProjectBuildings(targetRegion,source,options,isCurrent){
   if(source!=='catastre'||!model||!isCurrent())return loadBuildingLayer(targetRegion,{source},say);
+  const automatic=$('#building-source').value==='auto';
   const request={id:++previewSerial,options,isCurrent};
   previewRequest=request;
-  return loadBuildingLayer(targetRegion,{source,onBatch:batch=>{
+  const layer=await loadBuildingLayer(targetRegion,{source,onBatch:batch=>{
     if(processingRun?.awaitingBuildings)processingRun.cadastralBlocks.push({completed:batch.completed,total:batch.total,availableFeatures:batch.features.length,atMilliseconds:performance.now()-processingRun.started});
     if(previewRequest!==request||!isCurrent())return;
     if(batch.completed<batch.total){
@@ -991,6 +1003,12 @@ function loadProjectBuildings(targetRegion,source,options,isCurrent){
       flushBuildingPreview(request);
     }else request.next=null;
   }},say);
+  if(automatic&&!layer.features.length){
+    clearBuildingPreview();
+    const osm=await loadBuildingLayer(targetRegion,{source:'osm'},say);
+    return {...osm,warnings:[...osm.warnings,'El Catastre no ha retornat edificis en aquest retall. Es manté OpenStreetMap.']};
+  }
+  return layer;
 }
 function showBuildingPreview(data){
   const request=previewRequest;
@@ -1008,7 +1026,7 @@ function showBuildingPreview(data){
 }
 async function autoBuildings(state,token){
   job='buildings';lock(true);
-  const targetRegion=region,source=$('#building-source').value,options=modelOptions();
+  const targetRegion=region,source=requestedBuildingSource(),options=modelOptions();
   let loaded=null;
   if(buildingSourceDirty){
     const report=processingRun?.awaitingBuildings?processingRun:null,start=performance.now();
@@ -1147,7 +1165,7 @@ worker.onmessage=({data})=>{
       region=pendingFullRegion;pendingFullRegion=null;buildingSourceDirty=false;
       startCadastre=pendingCadastralBuild;
       pendingCadastralBuild=false;
-      if(!data.model.provenance.options.pureRelief&&region.meta.buildingSource!=='local')$('#building-source').value=region.meta.buildingSource;
+      if($('#building-source').value!=='auto'&&!data.model.provenance.options.pureRelief&&region.meta.buildingSource!=='local')$('#building-source').value=region.meta.buildingSource;
     }
     if(!data.vegetation){
       dirty=!sameBounds(selection,region.meta.bbox);
@@ -1227,7 +1245,7 @@ worker.onmessage=({data})=>{
     say(recoveryNotice||(needsBuild?baseMessage('status.pendingChanges'):profileNotice||(data.vegetation?baseMessage('status.vegetationUpdated'):data.relief?statusMessage('status.reliefUpdated'):isPure(model)?statusMessage('status.reliefReady'):data.changedCategories?statusMessage('status.transportUpdated'):data.buildings?baseMessage('status.buildingsUpdated'):baseMessage('status.modelReady'))));
     recoveryNotice='';settleBuildings();flushTrees();scheduler.flush();
     if(startCadastre){
-      $('#building-source').value='catastre';
+      if($('#building-source').value!=='auto')$('#building-source').value='catastre';
       buildingSourceDirty=true;
       buildingControls();
       requestBuildingsAuto(statusMessage('pending.cadastre'));
@@ -1550,12 +1568,9 @@ function selectCuratedExample(example,{keepLink=false}={}){
       const count=example.materialCount;
       landscapeMaterials={count,assignments:defaultAssignments(count)};
     }
-    if(example.buildingSource){
-      const source=$('#building-source');
-      buildingSourceDirty||=source.value!==example.buildingSource;
-      source.value=example.buildingSource;
-      buildingSourceExplicit=false;
-    }
+    const source=$('#building-source');
+    buildingSourceDirty||=source.value!=='auto';
+    source.value='auto';
     $('#building-mode').value=$('#building-mode option[selected]').value;
     $('#building-height').value=$('#building-height').defaultValue;
     buildingControls();
@@ -1681,7 +1696,8 @@ scaleInput.onkeydown=event=>{
   applyScale(stops[event.key]);
 };
 function sourceSummary(){
-  const provider=({icgc:'ICGC',osm:'OpenStreetMap',osm3d:text('source.osmRoof'),catastre:text('source.cadastre'),microsoft:'OpenStreetMap + Microsoft'})[$('#building-source').value]??text('source.unknown');
+  const id=displayedBuildingSource();
+  const provider=({osm3d:text('source.osmRoof'),catastre:text('source.cadastre')})[id]??buildingProviderLabel(id);
   $('#terrain-source-name').textContent=text('source.remote',{provider:region?.meta?.terrain?.provider||TERRAIN_REMOTE});
   const source=text('source.remote',{provider});
   $('#building-source-name').textContent=pureSelected()?'—':buildingSourceDirty?text('source.pending',{source}):source;
@@ -1770,14 +1786,18 @@ function requestTransport(){
 }
 $('#building-source').onchange=()=>{
   trackWorkshopEvent('canvia_font_edificis',{font:$('#building-source').value});
-  buildingSourceExplicit=true;buildingSourceDirty=true;buildingControls();
+  buildingSourceDirty=true;buildingControls();
   requestBuildingsAuto(statusMessage('pending.buildingsSource'));
 };
 function lockBuildingControls(updating=busy||pendingVegetation){
   $('#building-source').disabled=$('#building-mode').disabled=updating;
   $('#building-height').disabled=updating||$('#building-mode').value!=='limited';
 }
-function buildingControls(){sourceSummary();lockBuildingControls();$('#building-source-hint').textContent=$('#building-source').value==='microsoft'?text('building.microsoftHint'):$('#building-source').value==='catastre'?text('building.cadastreHint'):$('#building-source').value==='osm3d'?text('building.osmHint'):'';const mode=$('#building-mode').value;$('#building-mode-hint').textContent=({limited:text('building.limited'),source:$('#building-source').value==='osm3d'?text('building.roofShape'):text('building.roofFlat'),flat:text('building.flat'),none:text('building.none')})[mode];}
+function buildingControls(){
+  sourceSummary();lockBuildingControls();
+  const id=displayedBuildingSource(),hint=({microsoft:'microsoftHint',catastre:'cadastreHint',osm3d:'osmHint',ignfr:'ignHint',andorra:'andorraHint',lisboa:'lisboaHint'})[id];
+  $('#building-source-hint').textContent=hint?text('building.'+hint):'';
+  const mode=$('#building-mode').value;$('#building-mode-hint').textContent=({limited:text('building.limited'),source:$('#building-source').value==='osm3d'?text('building.roofShape'):text('building.roofFlat'),flat:text('building.flat'),none:text('building.none')})[mode];}
 $('#building-mode').onchange=()=>{buildingControls();requestBuildingsAuto(statusMessage('pending.buildings'));};
 const buildingHeight=$('#building-height');
 bindFieldCommit(buildingHeight,before=>{
@@ -3020,8 +3040,7 @@ function applyProjectSettings(settings,name=''){
     if(control.type==='checkbox')control.checked=options[key];
     else control.value=options[key];
   }
-  if($('#building-source').selectedOptions[0]?.disabled)$('#building-source').value=defaultBuildingSource(selection);
-  buildingSourceExplicit=true;
+  if($('#building-source').selectedOptions[0]?.disabled)$('#building-source').value='auto';
   landscapeMaterials=materials;
   reliefMaterials=savedReliefMaterials??{count:6,assignments:defaultReliefAssignments(6)};
   selectExportFormat(options.exportFormat);

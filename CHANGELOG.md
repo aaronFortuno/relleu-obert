@@ -1,5 +1,11 @@
 # Canvis
 
+## v0.25.19 — 2026-12-19
+
+- Edificis tria automàticament la font segons el territori i la mida del retall. Pots canviar-la i desar la tria amb el projecte.
+- A França metropolitana s’utilitza la BD TOPO de l’IGN, amb altures quan la font en proporciona. A Andorra i Lisboa s’incorporen contorns oficials amb altures estimades.
+- A Portugal i Andorra també pots completar OpenStreetMap amb Microsoft. Dades i limitacions diferencia les altures de la font, les estimades i les de 6 m per defecte.
+
 ## v0.25.18 — 2026-12-19
 
 - Al Marroc, a Edificis pots triar «OpenStreetMap + Microsoft» per completar zones amb poca cartografia, com la medina de Tetuan. Es conserven les petjades i els patis d’OSM. Les deteccions de satèl·lit poden agrupar edificis contigus.
