@@ -80,8 +80,8 @@ export function validatedSettings(settings){
   const cleanedStrokes=Array.from(strokes,stroke=>{
     if(!object(stroke))throw invalid();
     const {mode,x,y,radius,gesture,density}=stroke;
-    if(!oneOf('add','erase')(mode)||!range(x,-.01,width+.01)||!range(y,-.01,height+.01)||
-      !range(radius,.001,30)||gesture!=null&&(!Number.isSafeInteger(gesture)||gesture<0)||
+    if(!oneOf('add','erase','row')(mode)||!range(x,-.01,width+.01)||!range(y,-.01,height+.01)||
+      !range(radius,.001,30)||(mode==='row'||gesture!=null)&&(!Number.isSafeInteger(gesture)||gesture<0)||
       density!=null&&!range(density,.25,5))throw invalid();
     return {mode,x,y,radius,...(gesture!=null?{gesture}:{}),...(density!=null?{density}:{})};
   });

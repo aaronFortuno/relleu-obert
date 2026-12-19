@@ -1,5 +1,11 @@
 # Historial i validacions de Relleu Obert
 
+## RO-068 — Rengleres d’arbres ornamentals
+
+2026-12-19 · v0.25.20. Vegetació → Renglera al Model complet. El primer clic fixa l’inici i el segon confirma els punts de la previsualització semitransparent. Clic dret, Esc o el botó de cancel·lació abandonen el traçat. Separació inicial de 10 m, ajustable entre 6 i 20 m amb un mínim de 0,3 mm a la peça. El peu evita vies, aigua i edificis. La capçada, més petita que al bosc, pot tocar una façana. Les interrupcions mantenen la separació del traçat original.
+
+Controls locals a l’Eixample de Barcelona, centre 41.3915, 2.1645, retall de 300 × 300 m a 1:2.000 amb OpenFreeMap i Mapzen. Al motor, 12 arbres previstos i 12 aplicats, una capçada a la façana, cap centre dins una calçada o edifici i la mateixa malla del terreny. En un altre traçat al navegador, 18 previstos i 18 aplicats. S’han comprovat cancel·lació i desfer en un sol gest a 1280 × 720 i 1536 × 864. La plantilla local i l’esborrany conserven els punts. Els enllaços compartits exclouen els traços manuals. Han passat 119 proves i la compilació local. Sense exportar ni laminar.
+
 ## RO-067 — Fonts internacionals d’edificis
 
 2026-12-19 · v0.25.19. [Selecció automàtica i criteris d’altura](../../SOURCES.md#fonts-internacionals-dedificis-v02519). S’han consultat els serveis de l’IGN, del Govern d’Andorra i de Lisboa amb resposta GeoJSON accessible des del navegador. La consulta gran de París va retornar 1.455 identificadors únics en dues pàgines, 1.334 amb altura pròpia. La BTA i Edificado no donen cap altura relativa directament.

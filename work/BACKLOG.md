@@ -31,6 +31,10 @@ v0.25.17 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](..
 
 ## Desenvolupament i proves
 
+### RO-068 — Rengleres d’arbres ornamentals
+
+v0.25.20 · [Rengleres del Model complet](arxiu/HISTORIAL.md#ro-068--rengleres-darbres-ornamentals). Pendent de validació de l’usuari en voreres estretes i de la llegibilitat de les capçades al laminador.
+
 ### RO-067 — Fonts internacionals d’edificis
 
 v0.25.19 · [Tria automàtica i fonts internacionals](arxiu/HISTORIAL.md#ro-067--fonts-internacionals-dedificis). Validar Tetuan (medina, Varela i Mohammed V), París, Lisboa, Porto i Andorra la Vella. Revisar deteccions agrupades, fronteres i volumetria de la BTA, on encara predominen les altures de 6 m. Buscar fonts d’altures relatives documentades per a Andorra i Portugal.

@@ -1,5 +1,10 @@
 # Canvis
 
+## v0.25.20 — 2026-12-19
+
+- Al Model complet, tria Vegetació → Renglera per plantar arbres ornamentals. Marca l’inici i mou el punter per veure la proposta semitransparent. Un segon clic planta els arbres. El clic dret o Esc cancel·len l’inici.
+- Pots ajustar la separació de 6 a 20 m. Els arbres salten les calçades i poden tocar les façanes amb la capçada. Cada renglera es pot desfer en un sol gest, retocar amb la goma i desar amb la plantilla.
+
 ## v0.25.19 — 2026-12-19
 
 - Edificis tria automàticament la font segons el territori i la mida del retall. Pots canviar-la i desar la tria amb el projecte.

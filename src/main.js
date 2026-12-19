@@ -45,6 +45,8 @@ import {sourceError} from './generation-error.js';
 import {createBuildingUpdateScheduler} from './building-update-scheduler.js';
 import {createProjectBrushHistory} from './project-brush-history.js';
 import {withoutLastGesture} from './brush-coverage.js';
+import {createTreeRowEditor} from './tree-row-editor.js';
+import {rowSpacingMinimum} from './tree-scale.js';
 import {TERRAIN_REMOTE,buildingProviderLabel} from './source-options.js';
 import {buildRequest} from './build-request.js';
 import {DEFAULT_PLACE,recommendedPlace} from './recommended-places.js';
@@ -187,6 +189,7 @@ document.addEventListener('keydown',event=>{
 });
 let region,model,busy=false,selection,dirty=false,buildingSourceDirty=false,needsBuild=false,placeName='',strokes=[],brush='navigate',pendingVegetation=false,timer,job,drawing=false,lastPoint,gesture=0;
 let brushHistory=createProjectBrushHistory();
+let treeRowEditor;
 let trailHistory=createProjectBrushHistory({breakOnClipped:true}),routeHistory=createProjectBrushHistory({breakOnClipped:true});
 let trailStrokes=[],drawnRouteStrokes=[],pendingTrailFrame=null,pendingRouteFrame=null,lineStrokeStart=0;
 let userRoute=null,pins=[],nextPinId=1,selectedPinId=null,removedPin=null,pinPointer=null;
@@ -1058,6 +1061,7 @@ function settleBuildings(error){
   if(error)reject(error);else resolve();
 }
 worker.onmessage=({data})=>{
+  if(data.type==='row-preview'){treeRowEditor.receive(data);return;}
   if(data.type==='model'&&data.buildings&&buildingsToken&&!scheduler.isCurrent(buildingsToken)){
     // The worker has advanced, but these layers have never reached the viewer.
     // Request them again even if the next edit leaves them unchanged.
@@ -1396,11 +1400,11 @@ function syncModelModeCopy(panoramic=panoramicSelected(),pure=pureSelected()){
   $('#vegetation-label').textContent=pure?text('vegetation.labelRelief'):text('vegetation.labelComplete');
   $('#brush-density-label').textContent=pure?text('vegetation.brushIntensity'):text('vegetation.brushDensity');
   $('#clear-brush').textContent=pure?text('vegetation.resetTexture'):text('vegetation.resetTrees');
-  $('#vegetation-brush-note').textContent=pure?text('vegetation.paintRelief'):
-    text('vegetation.paintComplete');
+  syncTreeRowControls();
 }
 function syncModelMode(){
   const panoramic=panoramicSelected(),pure=panoramic||regularPureRelief;
+  if(pure&&brush==='row')selectNavigate();
   $('#mode-relief').checked=pure;
   $('#mode-landscape').checked=!pure;
   $('#mode-landscape').disabled=panoramic;
@@ -1960,6 +1964,11 @@ function syncVegetationControls(updating){
   note.hidden=!pure&&(!enabled||!canUpdateVegetation()||!model.provenance.treeRepresentation?.omittedBelowThreshold);
   note.textContent=pure?text('vegetation.flatRelief'):text('vegetation.flatComplete');
   const paintDisabled=updating||!canPaint();
+  if(paintDisabled&&treeRowEditor?.started())treeRowEditor.cancel();
+  const spacing=$('#tree-row-spacing');
+  spacing.disabled=paintDisabled;
+  spacing.min=rowSpacingMinimum(!pure&&model&&!isPure(model)?model.scale:0);
+  $('#tree-row-value').textContent=spacing.value+' m';
   for(const button of document.querySelectorAll('[data-brush]')){
     const mode=button.dataset.brush;
     if(mode==='horizontal'||mode==='object')continue; // Their editors control placement and saved rows together.
@@ -2051,6 +2060,7 @@ function setBrush(button){
   stopContour();
   contourEditor.clearSnap();
   const before=brush;
+  if(before==='row')treeRowEditor.cancel();
   finishStroke();brush=button.dataset.brush;
   if(pointDraftBrush(before)&&before!==brush){
     pointDraft=[];drawPointDraft();
@@ -2069,6 +2079,7 @@ function setBrush(button){
     x.classList.toggle('selected',selected);
     x.setAttribute('aria-pressed',String(selected));
   });
+  syncTreeRowControls();
   syncViewerHint();
   syncViewerTools();
   $('#brush-cursor').hidden=true;
@@ -2079,7 +2090,23 @@ function lookDownForDrawing(){
   camera.position.copy(controls.target).add(new THREE.Vector3(0,-.01,distance));
   controls.update();
 }
+function syncTreeRowControls(){
+  const pure=pureSelected(),active=brush==='row'&&!pure;
+  $('[data-brush="row"]').hidden=pure;
+  $('#tree-row-settings').hidden=!active;
+  for(const id of ['density','brush-radius']){
+    $('#'+id).hidden=$('label[for="'+id+'"]').hidden=active;
+  }
+  $('#vegetation-brush-note').textContent=text(active?'row.help':pure?'vegetation.paintRelief':'vegetation.paintComplete');
+}
 function syncViewerHint(){
+  if(brush==='row'){
+    const active=treeRowEditor?.started();
+    $('#vegetation-brush-note').textContent=text(active?(narrowWorkshop.matches?'row.mobileEnd':'row.end'):'row.help');
+    $('#viewer-hint .desktop-copy').textContent=text(active?'row.end':'row.start');
+    $('#viewer-hint .mobile-copy').textContent=text(active?'row.mobileEnd':'row.start');
+    return;
+  }
   const navigating=brush==='navigate';
   const special=brush==='pin'?'pin.placeHint':brush==='object'?'object.placeHint':pointDraftBrush(brush)?brush+'.place':null;
   $('#viewer-hint .desktop-copy').textContent=text(special||(navigating?'viewer.navigateDesktop':'viewer.paintDesktop'));
@@ -2241,6 +2268,21 @@ function contourLandAt(clientX,clientY){
   contourRay.setFromCamera(pointer.set((clientX-rect.left)/rect.width*2-1,1-(clientY-rect.top)/rect.height*2),camera);
   return contourLandHit();
 }
+treeRowEditor=createTreeRowEditor({
+  canvas:renderer.domElement,scene,worker,text,refreshHint:syncViewerHint,
+  enabled:()=>brush==='row'&&!pureSelected()&&canPaint()&&!pendingVegetation,
+  locate(clientX,clientY){
+    const point=contourLandAt(clientX,clientY);
+    if(!point)return;
+    const offsetX=model.width/2,offsetY=model.height/2;
+    return {x:point.x+offsetX,y:point.y+offsetY,z:point.z,offsetX,offsetY};
+  },
+  plant(points){
+    gesture++;
+    for(const point of points)strokes.push({...point,mode:'row',gesture});
+    updateTrees();queueProjectDraft(true);
+  }
+});
 let contourAnchorModel,contourAnchors=new Map(),lastFenceFields;
 const contourEditor=createContourEditor($('#contour-overlay'),{
   available:canEditFences,
@@ -2628,7 +2670,7 @@ $('#pin-coordinates-form').onsubmit=event=>{
   if(addPin(lon,lat))input.value='';
 };
 function paint(event){
-  if(brush==='navigate'||brush==='pin'||brush==='object'||pointDraftBrush(brush)||!canPaintWithBrush()||pendingVegetation&&!drawing)return;
+  if(brush==='navigate'||brush==='row'||brush==='pin'||brush==='object'||pointDraftBrush(brush)||!canPaintWithBrush()||pendingVegetation&&!drawing)return;
   const trails=lineBrush(),erase=brush.endsWith('erase');
   const rect=renderer.domElement.getBoundingClientRect();
   pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
@@ -2673,7 +2715,7 @@ function finishStroke(){
   queueProjectDraft(true);
 }
 renderer.domElement.addEventListener('pointerdown',event=>{
-  if(brush==='navigate'||event.button!==0||drawing||pendingVegetation||!canPaintWithBrush())return;
+  if(brush==='navigate'||brush==='row'||event.button!==0||drawing||pendingVegetation||!canPaintWithBrush())return;
   if(brush==='pin'||brush==='object'||pointDraftBrush(brush)){
     if(!event.isPrimary){pinPointer=null;return;}
     pinPointer={id:event.pointerId,x:event.clientX,y:event.clientY};

@@ -1,4 +1,6 @@
 import {buildModel,updatePureRelief,updateVegetation,updateBuildings,updateTransport,previewBuildingLayer} from './geometry.js';
+import {planTreeRow} from './tree-row.js';
+import {forestMesh} from './tree-mesh.js';
 import {bambuPlateProject,threeMF,stlZip} from './export.js';
 import {groupMaterials,groupReliefMaterials} from './materials.js';
 import {splitModel,tileArchive} from './mesh-tiles.js';
@@ -129,6 +131,16 @@ function buildObserver(timing,pureRelief){
   };
 }
 self.onmessage=async({data})=>{
+  if(data.type==='preview-row'){
+    // Transient geometry only. Do not rebuild vegetation or modify the model.
+    try{
+      const trees=planTreeRow(current?.context,data.start,data.end,data.spacing);
+      const {vertices,faces}=forestMesh(trees);
+      self.postMessage({type:'row-preview',id:data.id,vertices,faces,
+        points:trees.map(({x,y,rx})=>({x,y,radius:rx}))},[vertices.buffer,faces.buffer]);
+    }catch{self.postMessage({type:'row-preview',id:data.id,points:[],failed:true});}
+    return;
+  }
 const timing=data.type==='build'||data.measureBuildings?createProcessingTiming():null;
 try{
   if(data.type==='annotations'){

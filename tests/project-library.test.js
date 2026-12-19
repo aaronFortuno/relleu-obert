@@ -4,6 +4,7 @@ import {PROJECT_LIBRARY_KEY,deleteProject,exportProjectLibrary,importProjectLibr
 import {defaultAssignments} from '../src/materials.js';
 import {defaultBoundaryStyles,DEFAULT_BOUNDARY_PATTERNS,DEFAULT_BOUNDARY_WIDTHS} from '../src/relief-boundary-options.js';
 import {exampleLink,isSharedLink,projectLink,readExampleLink,readProjectLink} from '../src/project-link.js';
+import {readProjectDraft,writeProjectDraft} from '../src/project-draft.js';
 
 const settings={
   sizePreset:'15x20',pose:{center:[42.165671,1.751211],widthM:3000,heightM:4000,rotation:-37.5},pureRelief:false,
@@ -31,6 +32,30 @@ const horizontalSurfaces=[
   {points:[[1.752,42.164],[1.753,42.164],[1.753,42.165]],reference:'min',offsetMM:1.25,material:'grass'}
 ];
 const objects=[{shape:'cylinder',position:[1.75,42.16],widthMM:4,depthMM:6,heightMM:8,rotation:45}];
+
+test('les rengleres es recuperen amb la plantilla, la còpia i l’esborrany però no amb l’enllaç',()=>{
+  const row=[10,20,30].map(x=>({mode:'row',x,y:50,radius:.35,gesture:3,density:.5}));
+  const project={...settings,strokes:[...settings.strokes,...row]};
+  const source=memoryStorage(),destination=memoryStorage();
+  saveProject(source,{name:'Arbrat',settings:project});
+  importProjectLibrary(destination,exportProjectLibrary(source));
+  assert.deepEqual(readProjects(destination)[0].settings.strokes,project.strokes);
+  writeProjectDraft(source,project);
+  assert.deepEqual(readProjectDraft(source).settings.strokes,project.strokes);
+  const url=new URL(projectLink('https://example.test/',{...project,mapZoom:13}));
+  assert.deepEqual(readProjectLink(url.hash).strokes,[]);
+});
+
+test('els arbres de renglera requereixen coordenades, radi i gest vàlids i només s’admeten com a vegetació',()=>{
+  const tree={mode:'row',x:10,y:15,radius:.4,gesture:1,density:.5};
+  const save=project=>saveProject(memoryStorage(),{name:'Arbrat',settings:project});
+  for(const invalid of [{gesture:undefined},{gesture:-1},{gesture:1.5},{x:151},{y:201},{radius:0},{density:6}]){
+    assert.throws(()=>save({...settings,strokes:[{...tree,...invalid}]}));
+  }
+  const pure={...settings,pureRelief:true,strokes:[tree]};
+  assert.deepEqual(save(pure).settings.strokes,[tree]);
+  assert.throws(()=>save({...pure,trailStrokes:[tree]}));
+});
 
 test('desar i compartir conserva la tria automàtica o manual de les fonts internacionals',()=>{
   for(const buildingSource of ['auto','andorra','ignfr','lisboa']){

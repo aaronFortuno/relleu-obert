@@ -1,10 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createProjectBrushHistory} from '../src/project-brush-history.js';
+import {withoutLastGesture} from '../src/brush-coverage.js';
 
 const frame={widthMM:150,heightMM:150,selectionPose:{center:[41.7,1.8],widthM:1500,heightM:1500,rotation:0}};
 const rotated={...frame,selectionPose:{...frame.selectionPose,rotation:25}};
 const stroke={x:45,y:70,radius:5,mode:'add',gesture:1,density:.5};
+
+test('redimensionar conserva els punts exactes i permet desfer la renglera sencera en un sol gest',()=>{
+  const history=createProjectBrushHistory();
+  const enlarged={...frame,widthMM:300,heightMM:300};
+  const row=[30,40,50].map(x=>({...stroke,x,mode:'row',radius:.5,gesture:2}));
+  const current=[stroke,...row];
+  history.accept(history.prepare(frame,[]),[]);
+  history.resize(frame,enlarged,current);
+  const resized=history.accept(history.prepare(enlarged,current),current);
+  assert.deepEqual(resized.slice(1),row.map(t=>({...t,x:2*t.x,y:2*t.y,radius:1})));
+  const undone=withoutLastGesture(resized);
+  assert.deepEqual(undone,[{...stroke,x:90,y:140,radius:10}]);
+  history.resize(enlarged,frame,undone);
+  assert.deepEqual(history.prepare(frame,undone).strokes,[stroke]);
+});
 
 test('a failed change of frame leaves the active brush edits and its next rebuild intact',()=>{
   const history=createProjectBrushHistory();

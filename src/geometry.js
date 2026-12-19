@@ -12,6 +12,7 @@ import {activeBoundaries,DEFAULT_BOUNDARY_WIDTHS} from './relief-boundary-option
 import {sampleReliefMask} from './relief-forest.js';
 import {reliefCrownTaper} from './relief-forest-trees.js';
 import {forestMesh} from './tree-mesh.js';
+import {rowTree,treePositionKey} from './tree-row.js';
 export {treeMesh} from './tree-mesh.js';
 import {reliefVegetationHeightRange,reliefVegetationTexture} from './relief-vegetation-texture.js';
 import {waterwayPolygons} from './waterways.js';
@@ -1937,7 +1938,7 @@ export function updateBuildings(previous,layer={},changes={},progress=()=>{},pre
   ctx.buildingCount=buildings.count;
   ctx.buildingVolumes=buildings.volumes;
   ctx.warnings=[...ctx.staticWarnings,...(ctx.meta.sourceWarnings||[]),...buildings.warnings];
-  if(ctx.meta.buildings?.officialCount)ctx.warnings.push('Algunes petjades ICGC agrupen diverses cases sense divisions interiors. Pots comparar-les amb parts del Catastre.');
+  if(ctx.meta.buildingSource==='icgc'&&ctx.meta.buildings?.officialCount)ctx.warnings.push('Algunes petjades ICGC agrupen diverses cases sense divisions interiors. Pots comparar-les amb parts del Catastre.');
   if(ctx.bridges?.length){
     const pierBuildings=buildings.obstacleMask;
     const bridgeKey=JSON.stringify(pierBuildings);
@@ -2001,6 +2002,7 @@ export function updateBuildings(previous,layer={},changes={},progress=()=>{},pre
   // Keep surviving crowns and all terrain/land-cover buffers unchanged. Only
   // trees that collide with the new footprints need to disappear.
   const placements=old.placements.filter(tree=>{
+    if(tree.row)return !ctx.containsBuilding([tree.x,tree.y]);
     const r=Math.max(tree.rx,tree.ry)*1.06;
     return !ctx.containsBuilding([tree.x,tree.y])&&Array.from({length:12},(_,i)=>[tree.x+Math.cos(i/12*Math.PI*2)*r,tree.y+Math.sin(i/12*Math.PI*2)*r]).every(p=>!ctx.containsBuilding(p));
   });
@@ -2055,7 +2057,7 @@ export function updateVegetation(previous,changes={},progress=()=>{},preview){
     }
   }
   let automatic=candidates.slice(),manual=[],manualDropped=0,coverage=null,coverageGesture=null,strokeIndex=-1;
-  const keyFor=(x,y)=>`${Math.round(x*10)},${Math.round(y*10)}`;
+  const keyFor=treePositionKey;
   let occupied;
   if(trees&&dimensions.visible)for(const stroke of strokes){
     strokeIndex+=1;
@@ -2064,6 +2066,14 @@ export function updateVegetation(previous,changes={},progress=()=>{},preview){
       automatic=automatic.filter(p=>Math.hypot(p.x-stroke.x,p.y-stroke.y)>stroke.radius);
       manual=manual.filter(p=>Math.hypot(p.x-stroke.x,p.y-stroke.y)>stroke.radius);
       occupied=null;
+    }
+    if(stroke.mode==='row'){
+      const tree=rowTree(ctx,stroke,treeType);
+      if(tree){
+        occupied??=new Set([...automatic,...manual].map(p=>keyFor(p.x,p.y)));
+        const key=keyFor(tree.x,tree.y);
+        if(!occupied.has(key)){manual.push(tree);occupied.add(key);}
+      }
     }
     if(stroke.mode==='add'){
       const strokeDensity=stroke.density??brushDensity;
