@@ -6,7 +6,7 @@ export const treePositionKey=(x,y)=>`${Math.round(Math.fround(x)*10)},${Math.rou
 const indexes=new WeakMap();
 function placementIndex(placements){
   if(!placements)return new Map();
-  if(!indexes.has(placements))indexes.set(placements,new Map(placements.map(t=>[treePositionKey(t.x,t.y),t.rowId])));
+  if(!indexes.has(placements))indexes.set(placements,new Map(placements.map(t=>[treePositionKey(t.x,t.y),t])));
   return indexes.get(placements);
 }
 
@@ -81,9 +81,11 @@ function pavementHeight(part,x,y){
 
 // Model coordinates in mm. Keep the planting point clear, while allowing
 // a street tree's crown to extend over the kerb or touch a facade.
-export function rowTree(ctx,{x,y,mode,rowId,slot},treeType=ctx.options.treeType){
+export function rowTree(ctx,{x,y,mode,rowId,slot,crown},treeType=ctx.options.treeType,previewZ){
   const single=mode==='single';
-  const r=Math.max(MIN_TREE_MM/2,ctx.scale*2.7),edge=r*1.06;
+  const radius=Math.max(MIN_TREE_MM/2,ctx.scale*2.7);
+  const rx=crown?crown.rx*ctx.scale:radius,ry=crown?crown.ry*ctx.scale:radius;
+  const r=Math.max(rx,ry),edge=r*1.06;
   if(!Number.isFinite(x+y)||x<=edge||y<=edge||x>=ctx.width-edge||y>=ctx.height-edge||
     !ctx.containsLand([x,y])||ctx.containsBuilding([x,y])||(!single&&ctx.containsRoad([x,y]))||
     !clearOfLandforms(ctx.activeLandforms,x,y,edge))return;
@@ -91,14 +93,30 @@ export function rowTree(ctx,{x,y,mode,rowId,slot},treeType=ctx.options.treeType)
     const a=i*Math.PI/4,p=[x+r*.2*Math.cos(a),y+r*.2*Math.sin(a)];
     if(!ctx.containsLand(p)||(!single&&ctx.containsRoad(p)))return;
   }
-  let ground=ctx.ground(x,y);
-  if(single&&ctx.base){
+  // During a drag the pointer already hit the visible surface. Only sample
+  // the road mesh for the final position, never cache transient mouse paths.
+  let ground=previewZ??ctx.ground(x,y);
+  if(single&&ctx.base&&previewZ==null){
     const surface=Math.max(...ctx.base.filter(p=>p.id==='roads'||p.id==='railways').map(p=>pavementHeight(p,x,y)));
     if(Number.isFinite(surface))ground=surface;
   }
   if(!Number.isFinite(ground))return;
-  return {x,y,manual:true,row:true,rowId,slot,ground,rx:r,ry:r,rz:r*(treeType==='tall'?2:treeType==='round'?1.25:1.55),
-    phase:(x+y)*3,rotation:x-y,crownTaper:0};
+  return {x,y,manual:true,row:true,rowId,slot,ground,rx,ry,
+    rz:crown?crown.rz*ctx.scale:r*(treeType==='tall'?2:treeType==='round'?1.25:1.55),
+    phase:crown?.phase??(x+y)*3,rotation:crown?.rotation??x-y,crownTaper:crown?.crownTaper??0};
+}
+
+// Keep the original crown, including the shape of procedural and painted
+// trees. Radii are stored in metres so resizing a project keeps their scale.
+export function planTreeMove(ctx,source,destination,preview=false){
+  if(!ctx||!source||!destination)return [];
+  const occupied=placementIndex(ctx.placements);
+  const original=occupied.get(treePositionKey(source.x,source.y));
+  if(!original||occupied.has(treePositionKey(destination.x,destination.y)))return [];
+  const {rx,ry,rz,rotation,phase,crownTaper}=original;
+  const crown={rx:rx/ctx.scale,ry:ry/ctx.scale,rz:rz/ctx.scale,rotation,phase,crownTaper};
+  const tree=rowTree(ctx,{x:destination.x,y:destination.y,mode:'single',crown},ctx.options.treeType,preview?destination.z:undefined);
+  return tree?[{...tree,crown}]:[];
 }
 
 // Preserve the regular spacing through rejected positions instead of
@@ -118,7 +136,7 @@ export function planTreeRow(ctx,start,end,spacingM,{rowId,excluded=[],single=fal
     const tree=rowTree(ctx,{x:start.x+dx*t,y:start.y+dy*t,mode:single?'single':'row',rowId,slot:i});
     if(!tree)continue;
     const key=treePositionKey(tree.x,tree.y);
-    if(!occupied.has(key)||(rowId!=null&&occupied.get(key)===rowId))placed.push(tree);
+    if(!occupied.has(key)||(rowId!=null&&occupied.get(key).rowId===rowId))placed.push(tree);
   }
   return placed;
 }

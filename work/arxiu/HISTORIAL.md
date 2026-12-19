@@ -2,6 +2,10 @@
 
 ## RO-068 — Rengleres d’arbres ornamentals
 
+2026-12-19 · v0.25.22. A «Arbre individual», un clic selecciona la capçada i arrossegar-la mou l’arbre. La previsualització és transitòria. El gest conserva la capçada original i calcula la nova cota del peu. L’arbre desplaçat queda independent i la renglera conserva el buit. La retirada i la plantació formen una única acció per desfer. La plantilla local conserva les dimensions en metres.
+
+Al visor de l’Eixample, una renglera de 18 ha quedat amb 17 arbres i un d’independent sobre la cruïlla. Comprovats Esc i destí fora de la peça. Per marge de memòria s’ha repetit la prova sense edificis per verificar dos moviments successius, desfer-los i eliminar l’arbre. Compilació local i 130 proves correctes. Sense exportar ni laminar.
+
 2026-12-19 · v0.25.21. Selecció des del desplegable o tocant la capçada, dos tiradors i separació editable amb previsualització. «Arbre individual» permet seleccionar i eliminar un arbre o plantar-ne un sobre un camí, a la cota del paviment. Es mantenen les exclusions d’aigua, edificis i vores. Cada edició es desfà en un gest. Les plantilles locals guarden els extrems, la separació i les baixes per posició dins la renglera. Per a les anteriors, s’infereixen els extrems i la separació dels arbres desats.
 
 Al visor local de l’Eixample s’han provat els dos tiradors i el canvi de separació (de 18 a 5 arbres en escurçar la línia i passar de 10 a 20 m), cancel·lar, desfer, eliminar-ne un, reobrir la renglera amb el buit i plantar i retirar un arbre a la cruïlla. Revisió a 1280 × 720 i 1536 × 864. Han passat 126 proves i la compilació local. Pendent de validació al laminador.

@@ -5,6 +5,7 @@ import {defaultAssignments} from '../src/materials.js';
 import {defaultBoundaryStyles,DEFAULT_BOUNDARY_PATTERNS,DEFAULT_BOUNDARY_WIDTHS} from '../src/relief-boundary-options.js';
 import {exampleLink,isSharedLink,projectLink,readExampleLink,readProjectLink} from '../src/project-link.js';
 import {readProjectDraft,writeProjectDraft} from '../src/project-draft.js';
+import {withoutLastGesture} from '../src/brush-coverage.js';
 
 const settings={
   sizePreset:'15x20',pose:{center:[42.165671,1.751211],widthM:3000,heightM:4000,rotation:-37.5},pureRelief:false,
@@ -73,6 +74,36 @@ test('els arbres solts i les rengleres editables es conserven en plantilles i es
   assert.deepEqual(readProjectDraft(source).settings.strokes,project.strokes);
   const url=new URL(projectLink('https://example.test/',{...project,mapZoom:13}));
   assert.deepEqual(readProjectLink(url.hash).strokes,[]);
+});
+
+test('moure un arbre manté la capçada i es desfà com un sol gest després de recuperar la plantilla',()=>{
+  const original={mode:'single',x:10,y:15,radius:.65,gesture:3};
+  const removal={...original,mode:'remove-tree',gesture:4};
+  const crown={rx:3.1,ry:4.7,rz:6.25,rotation:-.5,phase:1.75,crownTaper:.35};
+  const moved={...original,x:25,y:35,gesture:4,crown};
+  const project={...settings,strokes:[original,removal,moved]};
+  const source=memoryStorage(),destination=memoryStorage();
+  const saved=saveProject(source,{name:'Arbre mogut',settings:project});
+  assert.notEqual(saved.settings.strokes[2].crown,crown);
+  importProjectLibrary(destination,exportProjectLibrary(source));
+  const restored=readProjects(destination)[0].settings.strokes;
+  assert.deepEqual(restored,project.strokes);
+  assert.deepEqual(withoutLastGesture(restored),[original]);
+  writeProjectDraft(source,project);
+  assert.deepEqual(readProjectDraft(source).settings.strokes,project.strokes);
+});
+
+test('la capçada opcional només admet arbres individuals i valors físics vàlids',()=>{
+  const crown={rx:100,ry:.01,rz:5,rotation:0,phase:0,crownTaper:1};
+  const save=(value,mode='single')=>saveProject(memoryStorage(),{name:'Arbre',settings:{...settings,
+    strokes:[{mode,x:20,y:90,radius:.6,gesture:1,crown:value}]}});
+  for(const invalid of [{rx:0},{ry:-1},{rz:100.1},{rx:'3'},{rotation:Infinity},{phase:NaN},
+    {phase:undefined},{crownTaper:-.1},{crownTaper:1.1}]){
+    assert.throws(()=>save({...crown,...invalid}));
+  }
+  for(const mode of ['row','remove-tree','add','erase'])assert.throws(()=>save(crown,mode));
+  assert.throws(()=>save(null));
+  for(const crownTaper of [0,1])assert.deepEqual(save({...crown,crownTaper}).settings.strokes[0].crown,{...crown,crownTaper});
 });
 
 test('les metadades de renglera no poden ser parcials ni aparèixer en altres tipus de traç',()=>{

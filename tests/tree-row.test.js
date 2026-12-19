@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planTreeRow,rowTree,treeEdits,rowLine} from '../src/tree-row.js';
+import {planTreeMove,planTreeRow,rowTree,treeEdits,rowLine} from '../src/tree-row.js';
+import {withoutLastGesture} from '../src/brush-coverage.js';
 import {buildModel,updateVegetation,updateBuildings} from '../src/geometry.js';
 import {forestMesh} from '../src/tree-mesh.js';
 import {rowSpacingMinimum} from '../src/tree-scale.js';
@@ -75,6 +76,45 @@ test('recupera els extrems i la separació de les rengleres antigues',()=>{
   assert.deepEqual(normalized.active.map(p=>p.slot),[0,2,3]);
   const removal={mode:'remove-tree',gesture:8,rowId:7,slot:2,x:20,y:40,radius:1};
   assert.deepEqual(treeEdits([...points,removal],2000).active.filter(p=>p.mode==='row').map(p=>p.x),[10,25]);
+});
+test('moure un arbre manté la capçada, respecta obstacles i recalcula el peu sobre el camí',()=>{
+  const tree={x:22,y:16,rx:2.9,ry:3.1,rz:4.7,rotation:1,phase:2,crownTaper:.8};
+  const road={...ctx,placements:[tree,{...tree,x:25}],base:[{id:'roads',vertices:[39,19,7,41,19,7,40,22,10],faces:[0,1,2]}]};
+  for(const p of [{x:25,y:16},{x:56,y:20},{x:71,y:20},{x:2,y:18},tree]){
+    assert.deepEqual(planTreeMove(road,tree,p),[]);
+  }
+  const destination={x:40,y:20,z:7.99};
+  assert.equal(planTreeMove(road,tree,destination,true)[0].ground,7.99);
+  const [moved]=planTreeMove(road,tree,destination);
+  assert.equal(moved.ground,8);
+  for(const key of ['rx','ry','rz','phase','rotation','crownTaper'])assert.equal(moved[key],tree[key]);
+  const resized=rowTree({...ctx,scale:.25},{mode:'single',x:20,y:20,crown:moved.crown});
+  assert.equal(resized.rz,tree.rz/2);
+  assert.equal(resized.ground,ctx.ground(20,20));
+});
+test('desplaçar un membre deixa lliure la seva posició i es desfà com una sola acció',()=>{
+  const bbox=[0,0,.002,.002],dem=[{z:0,x:0,y:0,size:2,elev:new Float32Array(4).fill(20)}];
+  const base=buildModel({meta:{bbox},features:[],dem},{size:100,resolution:8,trees:true});
+  const line={...start,endX:end.x,endY:end.y,spacing:10};
+  const strokes=planTreeRow(base.context,start,end,10).map(({x,y,rx,slot})=>
+    ({mode:'row',x,y,radius:rx,gesture:1,rowId:1,slot,line}));
+  const original=updateVegetation(base,{strokes});
+  const source=original.context.placements[3],target={x:38,y:36};
+  const [moved]=planTreeMove(original.context,source,target);
+  const changes=[...strokes,
+    {mode:'remove-tree',gesture:2,x:source.x,y:source.y,radius:1,rowId:1,slot:3},
+    {...target,mode:'single',gesture:2,radius:moved.rx,crown:moved.crown}];
+  const edited=updateVegetation(original,{strokes:changes});
+  assert.equal(edited.treeCount,original.treeCount);
+  assert.deepEqual(edited.context.placements.slice(0,-1),original.context.placements.filter(t=>t!==source));
+  assert.equal(edited.context.placements.at(-1).x,target.x);
+  assert.equal(edited.context.placements.at(-1).phase,source.phase);
+  const {excluded}=treeEdits(changes).rows.get(1);
+  const next=planTreeRow(edited.context,start,end,10,{rowId:1,excluded});
+  assert.equal(next.length,strokes.length-1);
+  assert(!next.some(t=>t.slot===3));
+  const undone=updateVegetation(edited,{strokes:withoutLastGesture(changes)});
+  assert.deepEqual(undone.context.placements,original.context.placements);
 });
 test('la previsualització coincideix amb la malla, incloses les vores d’edificis, la goma i la reversió',()=>{
   const bbox=[0,0,.002,.002],dem=[{z:0,x:0,y:0,size:2,elev:new Float32Array(4).fill(20)}];

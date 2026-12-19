@@ -1,5 +1,5 @@
 import {buildModel,updatePureRelief,updateVegetation,updateBuildings,updateTransport,previewBuildingLayer} from './geometry.js';
-import {planTreeRow} from './tree-row.js';
+import {planTreeMove,planTreeRow} from './tree-row.js';
 import {forestMesh} from './tree-mesh.js';
 import {bambuPlateProject,threeMF,stlZip} from './export.js';
 import {groupMaterials,groupReliefMaterials} from './materials.js';
@@ -134,10 +134,11 @@ self.onmessage=async({data})=>{
   if(data.type==='preview-row'){
     // Transient geometry only. Do not rebuild vegetation or modify the model.
     try{
-      const trees=planTreeRow(current?.context,data.start,data.end,data.spacing,data);
+      const trees=data.moving?planTreeMove(current?.context,data.moving,data.end,!data.commit):
+        planTreeRow(current?.context,data.start,data.end,data.spacing,data);
       const {vertices,faces}=forestMesh(trees);
       self.postMessage({type:'row-preview',id:data.id,vertices,faces,
-        points:trees.map(({x,y,rx,slot})=>({x,y,radius:rx,slot}))},[vertices.buffer,faces.buffer]);
+        points:trees.map(({x,y,rx,slot,crown})=>({x,y,radius:rx,slot,crown}))},[vertices.buffer,faces.buffer]);
     }catch{self.postMessage({type:'row-preview',id:data.id,points:[],failed:true});}
     return;
   }

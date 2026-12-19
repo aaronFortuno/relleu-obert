@@ -80,12 +80,20 @@ export function validatedSettings(settings){
   const inFrame=(x,y)=>range(x,-.01,width+.01)&&range(y,-.01,height+.01);
   const cleanedStrokes=Array.from(strokes,stroke=>{
     if(!object(stroke))throw invalid();
-    const {mode,x,y,radius,gesture,density,rowId,slot,line}=stroke;
+    const {mode,x,y,radius,gesture,density,rowId,slot,line,crown}=stroke;
     const point=oneOf('row','single','remove-tree')(mode);
     if(!(point||oneOf('add','erase')(mode))||!inFrame(x,y)||
       !range(radius,.001,30)||(point||gesture!=null)&&(!Number.isSafeInteger(gesture)||gesture<0)||
       density!=null&&!range(density,.25,5))throw invalid();
     const clean={mode,x,y,radius,...(gesture!=null?{gesture}:{}),...(density!=null?{density}:{})};
+    if(crown!==undefined){
+      if(mode!=='single'||!object(crown))throw invalid();
+      const {rx,ry,rz,rotation,phase,crownTaper}=crown;
+      // The moved crown keeps its real radii in metres when the model is resized.
+      if(![rx,ry,rz].every(r=>Number.isFinite(r)&&r>0&&r<=100)||
+        !Number.isFinite(rotation)||!Number.isFinite(phase)||!range(crownTaper,0,1))throw invalid();
+      clean.crown={rx,ry,rz,rotation,phase,crownTaper};
+    }
     // Older rows are stored as independent points sharing just a gesture.
     if(rowId===undefined&&slot===undefined&&line===undefined)return clean;
     if(!Number.isSafeInteger(rowId)||rowId<=0||!Number.isSafeInteger(slot)||slot<0)throw invalid();

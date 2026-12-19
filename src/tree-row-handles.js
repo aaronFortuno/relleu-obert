@@ -40,10 +40,11 @@ export function createRowHandles({canvas,group,camera,locate,move,text}){
     overlay.append(button);
     return button;
   });
-  let restore,selection;
+  let restore,selection,invalid=false;
   function reset(){
     restore?.();restore=null;
     selection=null;
+    invalid=false;
     marker.hidden=true;
     line.removeAttribute('d');
     for(const button of buttons)button.hidden=true;
@@ -54,10 +55,23 @@ export function createRowHandles({canvas,group,camera,locate,move,text}){
     overlay.hidden=false;
     selection=point;
   }
+  function onMarker(x,y){
+    if(marker.hidden||!selection)return false;
+    const r=marker.getBoundingClientRect();
+    return Math.hypot(x-r.x-r.width/2,y-r.y-r.height/2)<=r.width/2;
+  }
+  function drag(point){
+    if(point)selection=point;
+    invalid=!point;
+    marker.hidden=invalid;
+  }
   function show(points){
     reset();
     overlay.hidden=false;
     buttons.forEach((b,i)=>b.setAttribute('aria-label',text('row.endpoint',{n:i+1})));
+    mask(points);
+  }
+  function mask(points){
     const mesh=group.getObjectByName('trees');
     if(!mesh)return;
     const geometry=mesh.geometry,positions=geometry.attributes.position;
@@ -85,7 +99,7 @@ export function createRowHandles({canvas,group,camera,locate,move,text}){
       button.style.top=y+'px';
       return x+','+y;
     }
-    if(selection){place(marker,selection);return;}
+    if(selection){if(!invalid)place(marker,selection);return;}
     const path='M'+place(buttons[0],start)+' L'+place(buttons[1],end);
     if(path!==line.getAttribute('d'))line.setAttribute('d',path);
   }
@@ -99,5 +113,5 @@ export function createRowHandles({canvas,group,camera,locate,move,text}){
     const i=Math.floor(hit.face.a/crownVertices)*crownVertices;
     return {x:pos.getX(i),y:pos.getY(i),z:pos.getZ(i)};
   }
-  return {reset,show,select,render,pick};
+  return {reset,show,select,render,pick,onMarker,mask,drag};
 }

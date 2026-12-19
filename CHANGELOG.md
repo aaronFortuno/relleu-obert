@@ -1,5 +1,9 @@
 # Canvis
 
+## v0.25.22 — 2026-12-19
+
+- A Vegetació → Renglera → Arbre individual pots arrossegar un arbre, fins i tot si forma part d’una renglera. La resta d’arbres queden al seu lloc. El moviment conserva la capçada, es pot desfer en un sol pas i queda desat a la plantilla local.
+
 ## v0.25.21 — 2026-12-19
 
 - A Vegetació → Renglera pots seleccionar una renglera ja plantada, arrossegar-ne els dos extrems i ajustar la separació abans d’aplicar els canvis.

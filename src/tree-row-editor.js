@@ -21,7 +21,7 @@ export function createTreeRowEditor({canvas,scene,group,camera,worker,enabled,lo
   const guide=new THREE.Group();
   scene.add(guide);
   let start,end,down,flight,queued,serial=0,frame=0,committing=false;
-  let editing,selected,single=false,rows=new Map();
+  let editing,selected,single=false,moving=false,rows=new Map();
 
   function sync(disabled=false){
     list.disabled=singleButton.disabled=disabled;
@@ -48,6 +48,8 @@ export function createTreeRowEditor({canvas,scene,group,camera,worker,enabled,lo
     cancelAnimationFrame(frame);
     frame=0;down=start=end=flight=queued=null;
     committing=false;
+    moving=false;
+    canvas.style.cursor='';
     handles.reset();
     editing=selected=null;
     list.value='';
@@ -63,7 +65,8 @@ export function createTreeRowEditor({canvas,scene,group,camera,worker,enabled,lo
     flight=queued;
     queued=null;
     worker.postMessage({type:'preview-row',id:flight.id,start,end:flight.end,spacing:spacing.valueAsNumber,
-      rowId:editing?.id,excluded:editing?[...editing.excluded]:[],single});
+      rowId:editing?.id,excluded:editing?[...editing.excluded]:[],single,
+      moving:moving?selected:null,commit:flight.commit});
   }
   function request(point,commit=false){
     if(!start||committing||!enabled())return;
@@ -81,16 +84,24 @@ export function createTreeRowEditor({canvas,scene,group,camera,worker,enabled,lo
     if(queued){flush();return;}
     remove('crowns');
     if(!data.points.length){
+      if(moving){
+        if(commit)cancel();
+        else handles.drag(null);
+        count.textContent=text('row.invalidMove');
+        return;
+      }
       count.textContent=text(data.failed?'row.error':single?'row.invalid':'row.empty');
       if(single)start=end=null;
       committing=false;
     }else if(commit){
       const line={x:start.x,y:start.y,endX:end.x,endY:end.y,spacing:spacing.valueAsNumber};
       const id=editing?.id;
+      const source=moving?selected:null;
       cancel();
       if(single){
-        const {x,y,radius}=data.points[0];
-        plant([{x,y,radius,mode:'single'}]);
+        const {x,y,radius,crown}=data.points[0];
+        const point={x,y,radius,mode:'single'};
+        plant(source?[source,{...point,crown}]:[point]);
       }else plant(data.points.map(p=>({...p,mode:'row',line})),id);
       return;
     }else{
@@ -103,7 +114,8 @@ export function createTreeRowEditor({canvas,scene,group,camera,worker,enabled,lo
       }));
       mesh.name='crowns';mesh.renderOrder=10;
       guide.add(mesh);
-      count.textContent=text('row.count',{count:data.points.length});
+      if(moving)handles.drag({...end,z:data.vertices[2]});
+      count.textContent=moving?text('row.drop'):text('row.count',{count:data.points.length});
       apply.disabled=false;
     }
     flush();
@@ -159,7 +171,24 @@ export function createTreeRowEditor({canvas,scene,group,camera,worker,enabled,lo
     cancelButton.hidden=false;
     count.textContent=text('row.selected');
     erase.hidden=false;
+    refreshHint();
     return true;
+  }
+  function moveTree(event,commit){
+    const point=locate(event.clientX,event.clientY);
+    if(!point){
+      if(commit)cancel();
+      else{
+        flight=queued=null;
+        remove('crowns');
+        handles.drag(null);
+      }
+      count.textContent=text('row.invalidMove');
+      return;
+    }
+    guide.position.set(-point.offsetX,-point.offsetY,0);
+    start=point;
+    request(point,commit);
   }
   singleButton.onclick=()=>{cancel();single=!single;sync();};
   list.onchange=()=>edit(list.value?rows.get(Number(list.value)):null);
@@ -188,10 +217,28 @@ export function createTreeRowEditor({canvas,scene,group,camera,worker,enabled,lo
     if(!enabled())return;
     if(event.button===2){cancel();return;}
     if(!event.isPrimary||event.button!==0||committing)return;
-    down={id:event.pointerId,x:event.clientX,y:event.clientY};
+    let tree=false;
+    if(single){
+      const hit=handles.pick(event.clientX,event.clientY);
+      tree=hit?choose(hit):handles.onMarker(event.clientX,event.clientY);
+    }
+    down={id:event.pointerId,x:event.clientX,y:event.clientY,tree};
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove',event=>{
+    if(down?.tree&&down.id===event.pointerId&&enabled()&&!committing){
+      if(!moving){
+        if(Math.hypot(down.x-event.clientX,down.y-event.clientY)<4)return;
+        moving=true;
+        erase.hidden=true;
+        canvas.style.cursor='grabbing';
+        handles.mask([selected]);
+        refreshHint();
+      }
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{if(moving&&!committing&&enabled())moveTree(event,false);});
+      return;
+    }
     if(!start||editing||single||committing||!enabled()||!event.isPrimary)return;
     cancelAnimationFrame(frame);
     frame=requestAnimationFrame(()=>{
@@ -204,8 +251,13 @@ export function createTreeRowEditor({canvas,scene,group,camera,worker,enabled,lo
     if(down?.id!==event.pointerId)return;
     const click=down;down=null;
     if(!enabled()||editing||committing||event.button!==0)return;
+    if(click.tree){
+      cancelAnimationFrame(frame);
+      if(moving)moveTree(event,true);
+      return;
+    }
     if(!start&&Math.hypot(click.x-event.clientX,click.y-event.clientY)>8)return;
-    if(!start){
+    if(!start&&!single){
       const tree=handles.pick(event.clientX,event.clientY);
       if(tree&&choose(tree))return;
     }
@@ -219,7 +271,8 @@ export function createTreeRowEditor({canvas,scene,group,camera,worker,enabled,lo
     else request(point,true);
   });
   canvas.addEventListener('pointercancel',()=>{if(start||down)cancel();});
+  canvas.addEventListener('lostpointercapture',event=>{if(down?.id===event.pointerId)cancel();});
   return {cancel,receive,sync,started:()=>!!start||!!selected,
-    hint:()=>single?'row.place':editing?'row.move':null,
+    hint:()=>moving?'row.cancelMove':selected?'row.drag':single?'row.place':editing?'row.move':null,
     render:()=>{if(editing||selected)handles.render(start,end);}};
 }
