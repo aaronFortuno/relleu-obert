@@ -9,8 +9,8 @@ export {MAX_PROJECT_SCALE};
 const MIN_MAP_ZOOM=4;
 
 export function createPlaceMap(container,{onChange,onName,width=150,height=150}){
-  const map=L.map(container,{zoomControl:true,attributionControl:true,zoomSnap:0,zoomAnimation:false,scrollWheelZoom:false,minZoom:MIN_MAP_ZOOM,maxZoom:18}).setView(recommendedPlace(DEFAULT_PLACE).center,15);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  const map=L.map(container,{trackResize:false,zoomControl:true,attributionControl:true,zoomSnap:0,zoomAnimation:false,scrollWheelZoom:false,minZoom:MIN_MAP_ZOOM,maxZoom:18}).setView(recommendedPlace(DEFAULT_PLACE).center,15);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:20,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   const frame=document.createElement('div');frame.className='selection-frame';container.appendChild(frame);
   const handle=document.createElement('button');
   handle.type='button';handle.className='map-rotation-handle';
@@ -30,7 +30,7 @@ export function createPlaceMap(container,{onChange,onName,width=150,height=150})
   north.addTo(map);
   L.DomEvent.disableClickPropagation(handle);
   let physical=[width,height],lastBBox,lastBase=placeSelection(DEFAULT_PLACE,width,height),pendingFit,rotation=0,lastRotation,restoring=false,retainedBase=null,gesture=null,locked=false,pureRelief=false;
-  let resizeReference=null,retainedZoom;
+  let resizeReference=null,retainedZoom,compactView=null,sidebarWheel=false;
   const zoom=map.zoomControl.getContainer();
   function updateRotationLabel(value){
     handle.setAttribute('aria-valuetext',t(Math.abs(value)===1?'example.map.degree':'example.map.degrees',{value:formatNumber(value)}));
@@ -86,7 +86,8 @@ export function createPlaceMap(container,{onChange,onName,width=150,height=150})
     const prior=restoring;
     restoring=true;
     map.setMinZoom(pureRelief?Math.max(MIN_MAP_ZOOM,zoomAt(getScaleLimit(center))):MIN_MAP_ZOOM);
-    map.setMaxZoom(pureRelief?Math.min(18,zoomAt(reliefScaleRange()[0])):18);
+    const maximum=compactView?20:18;
+    map.setMaxZoom(pureRelief?Math.min(maximum,zoomAt(reliefScaleRange()[0])):maximum);
     restoring=prior;
   }
   function baseSelection(){
@@ -139,10 +140,31 @@ export function createPlaceMap(container,{onChange,onName,width=150,height=150})
     const prior=restoring;restoring=true;pendingFit=null;
     limitZoom(p.center);
     const bounds=[[bbox[1],bbox[0]],[bbox[3],bbox[2]]],zoom=map.getBoundsZoom(bounds,false,[w-fw,h-fh]);
-    map.setView(p.center,viewZoom??Math.min(zoom,zoomCeiling),{animate:false});restoring=prior;changed();
+    map.setView(p.center,Math.min(zoom,viewZoom??zoomCeiling),{animate:false,reset:true});restoring=prior;changed();
   }
   const editZoomCeiling=()=>pureRelief?Infinity:map.getZoom();
-  new ResizeObserver(()=>{if(!container.clientWidth||!container.clientHeight)return;const previous=pendingFit||lastBase,zoomCeiling=pendingFit?Infinity:editZoomCeiling();restoring=true;map.invalidateSize({pan:false});if(previous)fit(previous,zoomCeiling,retainedZoom);restoring=false;changed();}).observe(container);
+  // Keep the unrotated geographic bounds. Reconstructing them from screen
+  // pixels (or from the rotated bounding box) would change the print area.
+  function resizeMap(refit=false,viewZoom=retainedZoom){
+    if(!container.clientWidth||!container.clientHeight)return;
+    const previous=pendingFit||lastBase;
+    const ceiling=refit||pendingFit||compactView?Infinity:editZoomCeiling();
+    restoring=true;
+    try{
+      map.invalidateSize({pan:false});
+      if(previous)fit(previous,ceiling,viewZoom);
+    }finally{restoring=false;}
+    changed();
+  }
+  new ResizeObserver(()=>resizeMap()).observe(container);
+  function setExpanded(expanded){
+    if(expanded===!!compactView)return;
+    const old=compactView;
+    compactView=expanded?{base:lastBase,rotation,zoom:map.getZoom()}:null;
+    setLocked(locked,sidebarWheel);
+    const untouched=old&&rotation===old.rotation&&lastBase.every((v,i)=>Math.abs(v-old.base[i])<1e-12);
+    resizeMap(true,untouched?old.zoom:null);
+  }
   function setRotation(value){
     const previous=baseSelection();
     rotation=value;
@@ -203,12 +225,13 @@ export function createPlaceMap(container,{onChange,onName,width=150,height=150})
   }
   function setLocked(value,wheelZoom){
     locked=value;
+    sidebarWheel=wheelZoom;
     handle.disabled=value;
     reset.disabled=value||rotation===0;
-    if(wheelZoom&&!value)map.scrollWheelZoom.enable();
+    if((wheelZoom||compactView)&&!value)map.scrollWheelZoom.enable();
     else map.scrollWheelZoom.disable();
   }
-  return {map,getBBox:selection,getPose:pose,getScaleLimit,setRotation,resizePiece,setSize,setLocked,setPureRelief(value){const previous=baseSelection();pureRelief=value;fit(previous);},setScale(value){fit(scaledBBox(pose().center,...physical,value,pureRelief?reliefScaleRange():undefined));},setRegion(bbox,viewZoom){fit(bbox,Infinity,viewZoom);},async search(text,signal){
+  return {map,setExpanded,getBBox:selection,getPose:pose,getScaleLimit,setRotation,resizePiece,setSize,setLocked,setPureRelief(value){const previous=baseSelection();pureRelief=value;fit(previous);},setScale(value){fit(scaledBBox(pose().center,...physical,value,pureRelief?reliefScaleRange():undefined));},setRegion(bbox,viewZoom){fit(bbox,Infinity,viewZoom);},async search(text,signal){
     const coordinate=parseCoordinates(text);if(coordinate){map.setView([coordinate.lat,coordinate.lon],map.getZoom(),{animate:false});onName(text);return null;}
     const cacheKey='relleu-search:'+text.trim().toLowerCase();let cached;try{cached=JSON.parse(sessionStorage.getItem(cacheKey));}catch{}
     if(cached)return cached;

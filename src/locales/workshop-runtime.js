@@ -1,5 +1,8 @@
 // Textos dinàmics del taller. Ordre dels idiomes: ca, es, gl, eu, en.
 export default {
+  'runtime.map.expand': ['Amplia el mapa','Ampliar mapa','Ampliar mapa','Handitu mapa','Expand map'],
+  'runtime.map.title': ['Tria el territori','Elige el territorio','Escolle o territorio','Aukeratu eremua','Choose the area'],
+  'runtime.map.done': ['Torna al taller','Volver al taller','Volver ao obradoiro','Itzuli tailerrera','Back to workshop'],
   'runtime.row.tool': ['Renglera','Hilera','Fileira','Lerroa','Row'],
   'runtime.row.spacing': ['Separació entre arbres','Separación entre árboles','Separación entre árbores','Zuhaitzen arteko tartea','Tree spacing'],
   'runtime.row.cancel': ['Cancel·la','Cancelar','Cancelar','Utzi','Cancel'],

@@ -153,6 +153,8 @@ La v0.25.1 admet fins a 16 km² totals i planifica seccions UTM de com a màxim 
 
 ### RO-045 — Coherència visual dels sidebars
 
+v0.25.23 · [Mapa ampliable a Territori](arxiu/HISTORIAL.md#ro-045--mapa-ampliable). Pendent de validació d’ús del mapa gran al mòbil i a l’escriptori.
+
 **P2.** Validar amb una maqueta carregada que la roda fa zoom sobre el mapa i que permet desplaçar els ajustos inferiors sense canviar el retall. [Comprovació local](arxiu/HISTORIAL.md#v02314--zoom-de-territori-i-enllaços-de-ponts)
 
 La cerca amb fletxes i Retorn, el tancament amb Esc i l’entrada directa de coordenades s’han comprovat al navegador a la v0.23.40.

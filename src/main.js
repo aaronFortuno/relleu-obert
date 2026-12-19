@@ -5,6 +5,7 @@ import {buildingSources} from './building-coverage.js';
 import {BOUNDARY_LEVELS,BOUNDARY_SAMPLES,DEFAULT_BOUNDARY_WIDTHS,MIN_BOUNDARY_WIDTH,MAX_BOUNDARY_WIDTH,
   activeBoundaries,boundaryPattern,validBoundaryWidth} from './relief-boundary-options.js';
 import {createPlaceMap,MAX_PROJECT_SCALE} from './place-map.js';
+import {initTerritoryDialog} from './territory-dialog.js';
 import {createPlaceSearchScheduler} from './place-search.js';
 import {PURE_RELIEF_RESOLUTIONS} from './pure-relief-mesh.js';
 import {MAX_RELIEF_TRAIL_STROKES,RELIEF_TRAIL_WIDTH_MM,sameReliefTrailStrokes,validReliefTrailWidth} from './relief-trails.js';
@@ -60,6 +61,7 @@ import './tour-welcome.css';
 import {createWorkshopGuide} from './workshop-guide.js';
 import {bindFieldCommit,committedFieldValue} from './field-commit.js';
 import './workshop-guide.css';
+import './territory-dialog.css';
 const $=s=>document.querySelector(s),view=$('#viewport'),worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
 const text=(key,params)=>t('runtime.'+key,params);
 const boundaryControls=BOUNDARY_LEVELS.map(level=>{
@@ -328,6 +330,7 @@ function lock(value){
   for(const id of ['road-rise','rail-rise','trail-width','estimated-tunnels','major-profiles','model-scale','new-project'])$('#'+id).disabled=updating;
   lockBuildingControls(updating);
   placeMap.setLocked(updating,!narrowWorkshop.matches);
+  $('#expand-map').disabled=workPending;
   placeSearch.disabled=searchSubmit.disabled=updating;
   if(updating)cancelPlaceSearch();
   resizeFields.disabled=workPending||drawing;
@@ -379,6 +382,7 @@ const placeMap=createPlaceMap($('#place-map'),{
   },
   onName(name){placeName=name;}
 });
+initTerritoryDialog(placeMap,{cancelPlaceSearch,refresh:()=>workshopGuide.update()});
 narrowWorkshop.addEventListener('change',()=>{
   arrangeTerritory();
   placeMap.setLocked(busy||pendingVegetation,!narrowWorkshop.matches);
@@ -1311,6 +1315,7 @@ function cancelPlaceSearch(){
   clearPlaceSearchResults();
 }
 function clearPlaceSearchResults(){
+  $('#territory-message').hidden=true;
   searchResults.replaceChildren();
   activatePlaceResult(null);
   placeSearch.setAttribute('aria-expanded','false');
@@ -1351,10 +1356,21 @@ async function searchPlace(query,signal){
       placeSearch.setAttribute('aria-expanded','true');
       activatePlaceResult(searchResults.firstElementChild);
     }
+    if(!results.length)territoryMessage(messageText(searchEmpty));
     say(results.length?searchChoose:searchEmpty);
   }catch(error){
-    if(!signal.aborted)say(error.messageKey?baseMessage(error.messageKey):error.message,true);
+    if(!signal.aborted){
+      const message=error.messageKey?baseMessage(error.messageKey):error.message;
+      territoryMessage(messageText(message));
+      say(message,true);
+    }
   }
+}
+function territoryMessage(message){
+  if(!$('#territory-dialog').open)return;
+  const notice=$('#territory-message');
+  notice.textContent=message;
+  notice.hidden=false;
 }
 function schedulePlaceSearch(event){
   clearPlaceSearchResults();
@@ -1363,11 +1379,11 @@ function schedulePlaceSearch(event){
 placeSearch.oninput=placeSearch.oncompositionend=schedulePlaceSearch;
 placeSearch.oncompositionstart=cancelPlaceSearch;
 document.addEventListener('pointerdown',event=>{
-  if((activePlaceResult||!searchSpinner.hidden)&&!searchForm.contains(event.target))cancelPlaceSearch();
+  if((activePlaceResult||!searchSpinner.hidden||!$('#territory-message').hidden)&&!searchForm.contains(event.target))cancelPlaceSearch();
 },true);
 placeSearch.onkeydown=event=>{
   if(event.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
-  if(event.key==='Escape'&&(activePlaceResult||!searchSpinner.hidden)){
+  if(event.key==='Escape'&&(activePlaceResult||!searchSpinner.hidden||!$('#territory-message').hidden)){
     event.preventDefault();
     cancelPlaceSearch();
     return;

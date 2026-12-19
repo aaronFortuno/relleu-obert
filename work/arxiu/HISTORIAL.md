@@ -1,5 +1,11 @@
 # Historial i validacions de Relleu Obert
 
+## RO-045 — Mapa ampliable
+
+2026-12-19 · v0.25.23. «Amplia el mapa» trasllada el mapa, la cerca, el gir i l’escala a una finestra gran, a pantalla completa en mòbil. Tornar al taller, tancar o prémer Esc conserva els canvis. Obrir la finestra i tancar-la sense editar manté també el zoom de context. Es respecta la preferència de moviment reduït.
+
+Comprovació local amb tessel·les de fons simulades i dades de terreny de l’Eixample desades. A 1280 × 720, el mapa passa de 269 × 202 a 1198 × 516 píxels. Revisió a 1536 × 864 i en vista mòbil vertical i horitzontal. S’han comprovat coordenades, resultats de cerca i Esc, roda, gir, escala, canvi de mida i retorn al taller. El retall girat a 10° i el panoràmic de 500 × 100 km a 45° conserven els valors de l’esborrany. Amb la maqueta carregada, obrir i tancar manté el model vigent. Desplaçar el mapa requereix generar-lo explícitament. Compilació local i 90 proves correctes.
+
 ## RO-068 — Rengleres d’arbres ornamentals
 
 2026-12-19 · v0.25.22. A «Arbre individual», un clic selecciona la capçada i arrossegar-la mou l’arbre. La previsualització és transitòria. El gest conserva la capçada original i calcula la nova cota del peu. L’arbre desplaçat queda independent i la renglera conserva el buit. La retirada i la plantació formen una única acció per desfer. La plantilla local conserva les dimensions en metres.

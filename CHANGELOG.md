@@ -1,5 +1,9 @@
 # Canvis
 
+## v0.25.23 — 2026-12-19
+
+- A Territori, «Amplia el mapa» obre una vista gran amb la cerca, el zoom, el gir i l’escala. «Torna al taller» conserva el retall triat. La maqueta es genera quan ho demanes.
+
 ## v0.25.22 — 2026-12-19
 
 - A Vegetació → Renglera → Arbre individual pots arrossegar un arbre, fins i tot si forma part d’una renglera. La resta d’arbres queden al seu lloc. El moviment conserva la capçada, es pot desfer en un sol pas i queda desat a la plantilla local.

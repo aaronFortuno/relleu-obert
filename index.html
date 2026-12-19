@@ -44,7 +44,13 @@
         <div id="place-location" hidden>
           <form id="search-form" class="search-form"><label id="place-search-label" class="sr-only" for="place-search" data-i18n="ui.place.searchLabel">Adreça o coordenades</label><div class="search-field"><input id="place-search" placeholder="Adreça o latitud, longitud" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" data-i18n-placeholder="ui.place.searchPlaceholder"><button type="submit" aria-label="Cerca el lloc" data-i18n-aria="ui.place.search"><span id="search-icon" aria-hidden="true">⌕</span><span id="search-spinner" class="work-spinner" aria-hidden="true" hidden></span></button></div><div id="search-results" class="search-results" role="listbox" aria-labelledby="place-search-label" aria-live="polite" aria-busy="false"></div></form>
           <div id="place-map" aria-label="Mapa per seleccionar la regió" data-i18n-aria="ui.place.map"></div>
-          <div class="map-caption"><span id="selection-info"></span></div>
+          <div class="map-caption">
+            <span id="selection-info"></span>
+            <button type="button" class="secondary" id="expand-map" aria-haspopup="dialog" aria-controls="territory-dialog">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>
+              <span data-i18n="runtime.map.expand">Amplia el mapa</span>
+            </button>
+          </div>
         </div>
         <label for="model-scale" data-i18n-text="ui.place.scale">Escala <output id="scale-value" for="model-scale">—</output></label>
         <input id="model-scale" type="range" min="0" max="25" step="any" aria-describedby="scale-info">
@@ -443,9 +449,22 @@
       <path d="m27 9 7-6" stroke="var(--umbrella-accent)" stroke-width="4.5"/>
     </svg><span>ortogra<span class="umbrella-dot">.</span>fi</span>
   </a></p>
-  <div><a href="https://github.com/aaronFortuno/relleu-obert" target="_blank" rel="noreferrer" data-i18n-text="ui.footer.openSource"><svg class="repo-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1 8h4m6 0h4"/><circle cx="8" cy="8" r="3"/></svg>Codi obert</a><a href="https://github.com/aaronFortuno/relleu-obert/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT</a><button id="version-open" class="version-button" aria-label="Historial de versions" data-i18n-aria="ui.releases.title">v0.25.22</button><button data-open="about-dialog" class="v4v-button" aria-label="Sobre el projecte · V4V" data-i18n-aria="ui.footer.about"><span class="desktop-copy" data-i18n="ui.footer.aboutDesktop">♡ Sobre el projecte · V4V</span><span class="mobile-copy">V4V</span></button></div>
+  <div><a href="https://github.com/aaronFortuno/relleu-obert" target="_blank" rel="noreferrer" data-i18n-text="ui.footer.openSource"><svg class="repo-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1 8h4m6 0h4"/><circle cx="8" cy="8" r="3"/></svg>Codi obert</a><a href="https://github.com/aaronFortuno/relleu-obert/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT</a><button id="version-open" class="version-button" aria-label="Historial de versions" data-i18n-aria="ui.releases.title">v0.25.23</button><button data-open="about-dialog" class="v4v-button" aria-label="Sobre el projecte · V4V" data-i18n-aria="ui.footer.about"><span class="desktop-copy" data-i18n="ui.footer.aboutDesktop">♡ Sobre el projecte · V4V</span><span class="mobile-copy">V4V</span></button></div>
 </footer>
 
+<dialog id="territory-dialog" aria-labelledby="territory-title">
+  <header class="territory-heading">
+    <h2 id="territory-title" data-i18n="runtime.map.title">Tria el territori</h2>
+    <div id="territory-search"><div class="hint" id="territory-message" role="status" hidden></div></div>
+    <button type="button" data-close aria-label="Tanca" data-i18n-aria="dialog.close">×</button>
+  </header>
+  <div id="territory-map"></div>
+  <div class="territory-footer">
+    <div id="territory-caption"></div>
+    <div id="territory-scale"></div>
+    <button type="button" class="primary" data-close data-i18n="runtime.map.done">Torna al taller</button>
+  </div>
+</dialog>
 <dialog id="projects-dialog" aria-labelledby="projects-title">
   <div class="dialog-heading"><h2 id="projects-title" data-i18n="ui.gallery.title">Galeria de maquetes</h2><button data-close aria-label="Tanca" data-i18n-aria="dialog.close">×</button></div>
   <div class="dialog-content">
