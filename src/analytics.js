@@ -10,7 +10,7 @@ const modes = ['model_complet', 'relleu_pur'];
 const pieces = Array.from({length:16}, (_, index) => index + 1);
 const sizes = ['fins_15_cm','15_a_25_cm','25_a_50_cm','mes_de_50_cm'];
 const scales = ['fins_5000','5000_a_20000','20000_a_100000','mes_de_100000','desconeguda'];
-const buildingSources = ['icgc','osm','osm3d','catastre'];
+const buildingSources = ['icgc','osm','osm3d','catastre','microsoft'];
 const sourcePhases = new Map([
   ['source.catalog','carrega_cataleg'],['source.vector-fetch','carrega_cartografia'],
   ['source.vector-decode','llegeix_cartografia'],['source.terrain','carrega_relleu'],

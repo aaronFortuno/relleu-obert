@@ -195,6 +195,10 @@ export async function loadBuildingLayer(region,{source=defaultBuildingSource(reg
     const base=(import.meta.env?.BASE_URL||'./')+'data/',official=region.meta.officialBuildings?await(await get(base+region.meta.officialBuildings)).json():await fetchOfficialBuildings(region.meta.bbox);
     if(!official.features.length)throw Error('ICGC: no hi ha edificis disponibles. Pots triar OpenStreetMap.');
     const combined=combineBuildings(osm,official);result={features:combined.features,metadata:combined.metadata,warnings:[]};
+  }else if(source==='microsoft'){
+    progress('Completant les petjades d’OpenStreetMap amb Microsoft…');
+    const {fetchMicrosoftBuildings}=await import('./microsoft-buildings.js');
+    result=await fetchMicrosoftBuildings(region.meta.bbox,osm);
   }else if(source==='catastre'){
     progress('Carregant edificis i parts del Catastre…');const {fetchCadastralBuildings}=await import('./cadastre.js');result=await fetchCadastralBuildings(region.meta.bbox,fetch,{onProgress:progress,onBatch});
   }else throw Error('Font d’edificis desconeguda.');

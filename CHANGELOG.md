@@ -1,5 +1,10 @@
 # Canvis
 
+## v0.25.18 — 2026-12-19
+
+- Al Marroc, a Edificis pots triar «OpenStreetMap + Microsoft» per completar zones amb poca cartografia, com la medina de Tetuan. Es conserven les petjades i els patis d’OSM. Les deteccions de satèl·lit poden agrupar edificis contigus.
+- A Dades i limitacions pots consultar quantes petjades s’han afegit i quantes fan servir l’altura estimada de 6 m. La font es desa amb la plantilla i es pot compartir.
+
 ## v0.25.17 — 2026-12-18
 
 - Al recuperador pots triar al visor les peces que vols conservar o descartar i rectificar el filtre de superfície. Pots amagar les descartades, invertir la selecció o recuperar-la a partir del filtre.

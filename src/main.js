@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {loadRegion,loadBuildingLayer,loadBoundaryLayer,applyBuildingLayer,defaultBuildingSource} from './sources.js';
+import {footprintBlocks} from './footprint-coverage.js';
 import {BOUNDARY_LEVELS,BOUNDARY_SAMPLES,DEFAULT_BOUNDARY_WIDTHS,MIN_BOUNDARY_WIDTH,MAX_BOUNDARY_WIDTH,
   activeBoundaries,boundaryPattern,validBoundaryWidth} from './relief-boundary-options.js';
 import {inCatalonia} from './buildings.js';
@@ -815,9 +816,21 @@ function recoverRelief(error){
 }
 function syncBuildingSources(bbox){
   const available=inCatalonia(bbox),select=$('#building-source');select.querySelector('[value=icgc]').disabled=!available;
+  const extra=select.querySelector('[value=microsoft]');
+  extra.hidden=extra.disabled=!footprintBlocks(bbox).length;
+  if(extra.disabled&&select.value==='microsoft'){
+    select.value=defaultBuildingSource(bbox);
+    buildingSourceExplicit=false;
+    if(region)buildingSourceDirty=true;
+  }
   if(available!==icgcAvailable){const before=select.value;if(!buildingSourceExplicit||select.value==='icgc'&&!available)select.value=defaultBuildingSource(bbox);if(region&&before!==select.value)buildingSourceDirty=true;icgcAvailable=available;}
 }
-function buildingInfo(){sourceSummary();const info=$('#building-info');if(isPure(model)){info.textContent=text('building.pureInfo');return;}const b=region.meta.buildings;if(region.meta.buildingSource==='osm3d'){info.textContent=b.roofSourceUnavailable?text('building.roofMissing'):b.tiledFootprintCount?text('building.osmCompleted',{original:formatNumber(b.originalCount),tiled:formatNumber(b.tiledFootprintCount)}):text('building.osmOriginal');return;}info.textContent=b.officialCount?text('building.icgcDetails',{official:formatNumber(b.officialCount),osm:formatNumber(b.osmRetained)}):b.provider==='GeoJSON local'?text('building.localDetails',{count:formatNumber(b.count)}):b.partCount!=null?text('building.cadastreDetails',{parts:formatNumber(b.partCount),count:formatNumber(b.count)}):'OpenStreetMap via OpenFreeMap.';}
+function buildingInfo(){sourceSummary();const info=$('#building-info');if(isPure(model)){info.textContent=text('building.pureInfo');return;}const b=region.meta.buildings;
+  if(region.meta.buildingSource==='microsoft'){
+    info.textContent=text('building.microsoftDetails',{count:formatNumber(b.microsoftAdded),fallback:formatNumber(b.microsoftFallback)});
+    return;
+  }
+  if(region.meta.buildingSource==='osm3d'){info.textContent=b.roofSourceUnavailable?text('building.roofMissing'):b.tiledFootprintCount?text('building.osmCompleted',{original:formatNumber(b.originalCount),tiled:formatNumber(b.tiledFootprintCount)}):text('building.osmOriginal');return;}info.textContent=b.officialCount?text('building.icgcDetails',{official:formatNumber(b.officialCount),osm:formatNumber(b.osmRetained)}):b.provider==='GeoJSON local'?text('building.localDetails',{count:formatNumber(b.count)}):b.partCount!=null?text('building.cadastreDetails',{parts:formatNumber(b.partCount),count:formatNumber(b.count)}):'OpenStreetMap via OpenFreeMap.';}
 async function generate(autoTransport=false){
   if(busy||pendingVegetation||drawing||tooLargeRegion||!selection||!selectedSize)return;
   cancelReliefUpdate();
@@ -1668,7 +1681,7 @@ scaleInput.onkeydown=event=>{
   applyScale(stops[event.key]);
 };
 function sourceSummary(){
-  const provider=({icgc:'ICGC',osm:'OpenStreetMap',osm3d:text('source.osmRoof'),catastre:text('source.cadastre')})[$('#building-source').value]??text('source.unknown');
+  const provider=({icgc:'ICGC',osm:'OpenStreetMap',osm3d:text('source.osmRoof'),catastre:text('source.cadastre'),microsoft:'OpenStreetMap + Microsoft'})[$('#building-source').value]??text('source.unknown');
   $('#terrain-source-name').textContent=text('source.remote',{provider:region?.meta?.terrain?.provider||TERRAIN_REMOTE});
   const source=text('source.remote',{provider});
   $('#building-source-name').textContent=pureSelected()?'—':buildingSourceDirty?text('source.pending',{source}):source;
@@ -1764,7 +1777,7 @@ function lockBuildingControls(updating=busy||pendingVegetation){
   $('#building-source').disabled=$('#building-mode').disabled=updating;
   $('#building-height').disabled=updating||$('#building-mode').value!=='limited';
 }
-function buildingControls(){sourceSummary();lockBuildingControls();$('#building-source-hint').textContent=$('#building-source').value==='catastre'?text('building.cadastreHint'):$('#building-source').value==='osm3d'?text('building.osmHint'):'';const mode=$('#building-mode').value;$('#building-mode-hint').textContent=({limited:text('building.limited'),source:$('#building-source').value==='osm3d'?text('building.roofShape'):text('building.roofFlat'),flat:text('building.flat'),none:text('building.none')})[mode];}
+function buildingControls(){sourceSummary();lockBuildingControls();$('#building-source-hint').textContent=$('#building-source').value==='microsoft'?text('building.microsoftHint'):$('#building-source').value==='catastre'?text('building.cadastreHint'):$('#building-source').value==='osm3d'?text('building.osmHint'):'';const mode=$('#building-mode').value;$('#building-mode-hint').textContent=({limited:text('building.limited'),source:$('#building-source').value==='osm3d'?text('building.roofShape'):text('building.roofFlat'),flat:text('building.flat'),none:text('building.none')})[mode];}
 $('#building-mode').onchange=()=>{buildingControls();requestBuildingsAuto(statusMessage('pending.buildings'));};
 const buildingHeight=$('#building-height');
 bindFieldCommit(buildingHeight,before=>{

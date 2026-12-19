@@ -1,5 +1,21 @@
 # Historial i validacions de Relleu Obert
 
+## RO-067 — Fonts internacionals d’edificis
+
+2026-12-19 · v0.25.18. No s’ha localitzat cap servei obert equivalent al Catastre per a Tetuan. La tessel·la 0d1 de Google Open Buildings v3 no aporta petjades al centre consultat. Els PMTiles d’inspecció d’Overture no tenen garanties de producció. La [distribució de Microsoft del Marroc](../../SOURCES.md#petjades-complementàries-del-marroc-v02518) té 98 particions originals, 3.360.484 deteccions i cap altura positiva. Els 370 blocs es descodifiquen amb els límits correctes. Ocupen 50.186.735 bytes en total. El bloc dels tres controls ocupa 316.070 bytes.
+
+Controls locals de 500 × 500 m amb OpenFreeMap del 14 de desembre, elevació Mapzen, peça de 150 mm, resolució 24 i exageració ×1. El canvi de font conserva el mateix terreny. Es compten volums generats, no immobles reals.
+
+| Retall aproximat | Centre | OSM | OSM + Microsoft |
+|---|---|---:|---:|
+| Medina | 35.5726, −5.3625 | 144 | 261 |
+| Mohammed V | 35.5707, −5.3730 | 325 | 364 |
+| Sector oest | 35.5710, −5.3820 | 101 | 201 |
+
+El recompte de deteccions complementàries es fa abans del retall final de la malla i pot diferir dels volums. En una consulta de 3 × 3 km al centre (35.572, −5.371) s’han conservat 4.679 de 5.887 deteccions. Aquesta prova gran és de dades, sense generar malla. Pendent de revisió visual de l’usuari sobre el seu retall exacte. No s’han exportat 3MF.
+
+Han passat 98 proves de fonts, edificis, recuperació, enllaços, idiomes, historial i analítica, i la compilació local. Selector revisat a 1280 × 720 abans i després, amb canvi de Tetuan a Barcelona. La prova d’altures queda limitada al valor supletori perquè les dades marroquines no n’inclouen.
+
 ## RO-066 — Recuperar una impressió interrompuda
 
 2026-12-18 · v0.25.17. «Tria peces al visor» permet descartar o recuperar cada conjunt per clic, toc o llista numerada. La tria preval sobre el filtre fins a restablir-la, sortir del mode manual o canviar la cota, l’escala o el model. En una prova local al navegador s’han descartat les 305 peces del tall de 17,64 mm i s’han seleccionat les dues muntanyes des de la vista superior. Els quatre STL coincideixen byte per byte amb el ZIP anterior del filtre de 10 mm². Pendent d’encaix físic.

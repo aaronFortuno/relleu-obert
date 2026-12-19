@@ -84,6 +84,12 @@ conserva elements complets, elimina duplicats coherents i rebutja qualsevol
 error o contradicció restant. Una font alternativa usada en recuperar una
 regió queda identificada a la interfície i a les metadades d’exportació.
 
+## Petjades complementàries del Marroc (v0.25.18)
+
+- [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), distribució `Morocco` de l’[índex de Microsoft](https://minedbuildings.z5.web.core.windows.net/global-buildings/dataset-links.csv) amb data de càrrega 2026-02-23. [CDLA Permissive 2.0](public/CDLA-Permissive-2.0.txt). Aquesta data correspon a la distribució i pot ser posterior a les imatges. La llicència MIT del codi no substitueix la de les dades.
+- Relleu Obert conserva les petjades i patis d’OSM, amb les condicions d’OpenStreetMap i OpenFreeMap indicades més amunt. Retalla les deteccions addicionals i descarta coincidències i restes petites. Els contorns automàtics poden unir cases o ocupar carrerons. No identifiquen parcel·les cadastrals. Les altures positives de Microsoft són estimacions. Quan manquen s’utilitzen 6 m com a valor orientatiu. La capa es tria a «Edificis» i es pot tornar a OSM.
+- Per actualitzar el paquet, executa `node scripts/fetch-building-pack.mjs` i `node scripts/build-building-pack.mjs` fora de la compilació habitual. El primer desa les descàrregues a `output/footprints` i el segon genera l’índex i els blocs de `public/data/footprints`. Comprova els canvis de llicència, versió, format i fitxers obsolets abans de publicar. Coordenades WGS84 en milionèsimes de grau, altures en decímetres i blocs comprimits sense tallar polígons. Només es demanen els blocs que se superposen al retall.
+
 ## Superfícies de pont ICGC (v0.14)
 
 `public/data/eix-diagonal-decks.json`: transformació de les superfícies XYZ `tpn`

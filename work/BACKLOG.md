@@ -1,6 +1,6 @@
 # Backlog actiu de Relleu Obert
 
-Revisat el **2026-12-18** amb la v0.25.14. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
+Revisat el **2026-12-19** amb la v0.25.18. [Historial i validacions](arxiu/HISTORIAL.md) · [Ajornaments i idees](arxiu/AJORNATS.md) · [Criteri d’arxiu](README.md)
 
 ## Validacions de la v0.24
 
@@ -30,6 +30,10 @@ v0.25.17 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](..
 5. Contrastar la Foradada r3 al visor i comparar les fonts de detall del Cavall Bernat. [RO-035](#ro-035--cavitats-i-relleus-amb-voladissos) · [RO-023](#ro-023--relleu-local-i-fonts-vectorials-de-més-precisió)
 
 ## Desenvolupament i proves
+
+### RO-067 — Fonts internacionals d’edificis
+
+v0.25.18 · [OpenStreetMap + Microsoft al Marroc](arxiu/HISTORIAL.md#ro-067--fonts-internacionals-dedificis). Pendent de validació de l’usuari als carrerons de la medina de Tetuan, als pavellons Varela i a l’avinguda Mohammed V. Revisar falsos positius i volums agrupats abans d’ampliar el sistema. Prioritzar fonts locals amb altures documentades.
 
 ### RO-066 — Recuperar una impressió interrompuda
 

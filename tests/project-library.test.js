@@ -32,6 +32,13 @@ const horizontalSurfaces=[
 ];
 const objects=[{shape:'cylinder',position:[1.75,42.16],widthMM:4,depthMM:6,heightMM:8,rotation:45}];
 
+test('a shared Morocco model retains the optional building layer',()=>{
+  const project={...settings,placeName:'Tetuan',pose:{...settings.pose,center:[35.572,-5.371]},
+    strokes:[],mapZoom:13,options:{...settings.options,buildingSource:'microsoft'}};
+  const url=new URL(projectLink('https://example.test/',project));
+  assert.equal(readProjectLink(url.hash).options.buildingSource,'microsoft');
+});
+
 test('waterway choices and terrain refinement survive templates, backups and private-edit-free links in both modes',()=>{
   const source=memoryStorage(),destination=memoryStorage();
   for(const pureRelief of [false,true])for(const refineTerrain of [false,true])for(const waterwayDetail of ['all','permanent','rivers']){

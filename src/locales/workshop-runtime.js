@@ -1,5 +1,7 @@
 // Textos dinàmics del taller. Ordre dels idiomes: ca, es, gl, eu, en.
 export default {
+  'runtime.building.microsoftHint': ['Completa els buits d’OpenStreetMap amb deteccions per satèl·lit. Altura estimada de 6 m si falta la dada.','Completa los huecos de OpenStreetMap con detecciones por satélite. Altura estimada de 6 m si falta el dato.','Completa os ocos de OpenStreetMap con deteccións por satélite. Altura estimada de 6 m se falta o dato.','Satelite bidezko detekzioekin osatzen ditu OpenStreetMapeko hutsuneak. Altuera falta bada, 6 m erabiltzen dira.','Fills gaps in OpenStreetMap with satellite detections. Missing heights are estimated at 6 m.'],
+  'runtime.building.microsoftDetails': ['Microsoft afegeix {count} petjades a OSM. {fallback} amb altura per defecte de 6 m.','Microsoft añade {count} huellas a OSM. {fallback} con altura predeterminada de 6 m.','Microsoft engade {count} pegadas a OSM. {fallback} coa altura predeterminada de 6 m.','Microsoft-ek {count} oinplano gehitu dizkio OSMri. {fallback} eraikinek 6 m-ko altuera lehenetsia dute.','Microsoft adds {count} footprints to OSM. {fallback} use the default height of 6 m.'],
   "runtime.history.undoAction": ["Desfés: {action}", "Deshacer: {action}", "Desfacer: {action}", "Desegin: {action}", "Undo: {action}"],
   "runtime.history.redoAction": ["Refés: {action}", "Rehacer: {action}", "Refacer: {action}", "Berregin: {action}", "Redo: {action}"],
   "runtime.history.fence": ["Tanca", "Valla", "Valado", "Hesia", "Fence"],
