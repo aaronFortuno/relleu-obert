@@ -22,6 +22,43 @@ test('redimensionar conserva els punts exactes i permet desfer la renglera sence
   assert.deepEqual(history.prepare(frame,undone).strokes,[stroke]);
 });
 
+test('una renglera retallada conserva pendent, identificadors, separació i l’eliminació d’un arbre concret',()=>{
+  const history=createProjectBrushHistory();
+  const line={x:0,y:15,endX:150,endY:90,spacing:9};
+  const row=[0,50,100,150].map((x,slot)=>({...stroke,x,y:15+x/2,mode:'row',rowId:1,slot,line}));
+  const removal={mode:'remove-tree',gesture:2,x:50,y:40,radius:.4,rowId:1,slot:1};
+  const single={mode:'single',gesture:3,x:40,y:40,radius:.5};
+  const current=[...row,removal,single];
+  const narrower={...frame,widthMM:100,selectionPose:{...frame.selectionPose,widthM:1000}};
+  history.accept(history.prepare(frame,[]),[]);
+  history.resize(frame,narrower,current);
+  const visible=history.accept(history.prepare(narrower,current),current);
+  const clipped={x:0,y:27.5,endX:100,endY:77.5,spacing:9};
+  assert.deepEqual(visible,[{...row[1],x:25,line:clipped},{...row[2],x:75,line:clipped},
+    {...removal,x:25},{...single,x:15}]);
+  history.resize(narrower,frame,visible);
+  assert.deepEqual(history.prepare(frame,visible).strokes,current);
+});
+
+test('la projecció respecta l’ordre dels extrems i conserva un punt visible fins i tot a la cantonada',()=>{
+  const history=createProjectBrushHistory();
+  const line={x:75,y:150,endX:75,endY:0,spacing:12};
+  const tree={...stroke,mode:'row',rowId:1,slot:0,x:75,y:75,line};
+  const corner={...tree,x:25,y:25,rowId:2,gesture:2,line:{x:50,y:0,endX:0,endY:50,spacing:20}};
+  const current=[tree,corner];
+  history.accept(history.prepare(frame,[]),[]);
+  const enlarged={...frame,widthMM:300,heightMM:300};
+  history.resize(frame,enlarged,current);
+  const projected=history.prepare(enlarged,current);
+  assert.deepEqual(projected.strokes[0].line,{x:150,y:300,endX:150,endY:0,spacing:12});
+  const smaller={...frame,widthMM:100,heightMM:100,selectionPose:{...frame.selectionPose,widthM:1000,heightM:1000}};
+  history.resize(frame,smaller,current);
+  assert.deepEqual(history.prepare(smaller,current).strokes,[
+    {...tree,x:50,y:50,line:{x:50,y:100,endX:50,endY:0,spacing:12}},
+    {...corner,x:0,y:0,line:{x:0,y:0,endX:0,endY:0,spacing:20}}
+  ]);
+});
+
 test('a failed change of frame leaves the active brush edits and its next rebuild intact',()=>{
   const history=createProjectBrushHistory();
   history.accept(history.prepare(frame,[]),[]);

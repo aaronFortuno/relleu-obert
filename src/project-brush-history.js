@@ -4,15 +4,43 @@ function brushFrame({widthMM,heightMM,selectionPose:pose}){
   return {key,position,widthMM,heightMM,xScale:pose?.widthM/widthMM,yScale:pose?.heightM/heightMM};
 }
 
+const clamp=(value,maximum)=>Math.max(0,Math.min(value,maximum));
+
+// Clip both endpoints along the same segment, including a one-tree row
+// touching a corner. Spacing is in real metres, not model millimetres.
+function clipRow(x,y,endX,endY,spacing,{widthMM,heightMM},point){
+  const dx=endX-x,dy=endY-y;
+  let start=0,end=1;
+  for(const [origin,delta,limit] of [[x,dx,widthMM],[y,dy,heightMM]]){
+    if(delta===0){
+      if(origin<0||origin>limit)end=-1;
+      continue;
+    }
+    const a=-origin/delta,b=(limit-origin)/delta;
+    start=Math.max(start,Math.min(a,b));
+    end=Math.min(end,Math.max(a,b));
+  }
+  // Keep the visible point even if rounding moved the line outside the frame.
+  if(end<start)return {x:point.x,y:point.y,endX:point.x,endY:point.y,spacing};
+  return {x:clamp(x+dx*start,widthMM),y:clamp(y+dy*start,heightMM),
+    endX:clamp(x+dx*end,widthMM),endY:clamp(y+dy*end,heightMM),spacing};
+}
+
 function projectStroke({stroke,frame:source},target){
   if(source.key===target.key)return stroke;
   const xRatio=source.xScale/target.xScale,yRatio=source.yScale/target.yScale;
-  const x=(stroke.x-source.widthMM/2)*xRatio+target.widthMM/2;
-  const y=(stroke.y-source.heightMM/2)*yRatio+target.heightMM/2;
+  const projectX=x=>(x-source.widthMM/2)*xRatio+target.widthMM/2;
+  const projectY=y=>(y-source.heightMM/2)*yRatio+target.heightMM/2;
+  const x=projectX(stroke.x),y=projectY(stroke.y);
   // A stroke outside the model stays in the original frame for a future resize.
   if(x<-.0001||y<-.0001||x>target.widthMM+.0001||y>target.heightMM+.0001)return null;
   const radius=Math.max(.001,Math.min(30,stroke.radius*Math.sqrt(xRatio*yRatio)));
-  return {...stroke,x:Math.max(0,Math.min(x,target.widthMM)),y:Math.max(0,Math.min(y,target.heightMM)),radius};
+  const point={...stroke,x:clamp(x,target.widthMM),y:clamp(y,target.heightMM),radius};
+  if(stroke.mode==='row'&&stroke.line){
+    const line=stroke.line;
+    point.line=clipRow(projectX(line.x),projectY(line.y),projectX(line.endX),projectY(line.endY),line.spacing,target,point);
+  }
+  return point;
 }
 
 export function createProjectBrushHistory({breakOnClipped=false}={}){

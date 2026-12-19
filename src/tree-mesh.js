@@ -11,6 +11,8 @@ for(let i=0;i<rings;i++)for(let j=0;j<segments;j++){
   if(b!==c)topology.push(a,b,c);
   if(a!==d)topology.push(a,c,d);
 }
+// The first vertex of each crown is its top pole, directly above the trunk.
+export const crownVertices=vertexCount,crownIndices=topology.length;
 const directions=Array.from({length:segments},(_,j)=>{
   const u=j/segments*Math.PI*2;
   return {x:Math.cos(u),y:Math.sin(u),phase:3*u};

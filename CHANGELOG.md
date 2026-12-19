@@ -1,5 +1,10 @@
 # Canvis
 
+## v0.25.21 — 2026-12-19
+
+- A Vegetació → Renglera pots seleccionar una renglera ja plantada, arrossegar-ne els dos extrems i ajustar la separació abans d’aplicar els canvis.
+- Amb «Arbre individual» pots seleccionar una capçada i eliminar només aquell arbre, o plantar-ne un en un punt lliure, fins i tot sobre un camí. Pots desfer cada acció i conservar-la a les plantilles locals.
+
 ## v0.25.20 — 2026-12-19
 
 - Al Model complet, tria Vegetació → Renglera per plantar arbres ornamentals. Marca l’inici i mou el punter per veure la proposta semitransparent. Un segon clic planta els arbres. El clic dret o Esc cancel·len l’inici.

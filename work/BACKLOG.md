@@ -33,7 +33,7 @@ v0.25.17 a «Extres». [Marc divisible](../marc.html) i [expositor ampliable](..
 
 ### RO-068 — Rengleres d’arbres ornamentals
 
-v0.25.20 · [Rengleres del Model complet](arxiu/HISTORIAL.md#ro-068--rengleres-darbres-ornamentals). Pendent de validació de l’usuari en voreres estretes i de la llegibilitat de les capçades al laminador.
+v0.25.21 · [Rengleres i arbres individuals](arxiu/HISTORIAL.md#ro-068--rengleres-darbres-ornamentals). Pendent de validació de l’usuari en voreres estretes i de comprovar al laminador el contacte dels arbres amb el paviment.
 
 ### RO-067 — Fonts internacionals d’edificis
 

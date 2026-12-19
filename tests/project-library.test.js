@@ -57,6 +57,43 @@ test('els arbres de renglera requereixen coordenades, radi i gest vàlids i nom�
   assert.throws(()=>save({...pure,trailStrokes:[tree]}));
 });
 
+test('els arbres solts i les rengleres editables es conserven en plantilles i esborranys',()=>{
+  const line={x:20,y:90,endX:40,endY:90,spacing:8.5};
+  const row=[20,30,40].map((x,slot)=>({mode:'row',gesture:4,x,y:90,radius:.6,rowId:3,slot,line}));
+  const single={mode:'single',x:10,y:15,radius:.65,gesture:5};
+  const erase={mode:'remove-tree',x:10,y:15,radius:.65,gesture:6};
+  const project={...settings,strokes:[...settings.strokes,...row,single,erase,
+    {...erase,x:30,y:90,rowId:3,slot:1,gesture:7}]};
+  const source=memoryStorage(),destination=memoryStorage();
+  const saved=saveProject(source,{name:'Avinguda',settings:project});
+  assert.notEqual(saved.settings.strokes[2].line,line);
+  importProjectLibrary(destination,exportProjectLibrary(source));
+  assert.deepEqual(readProjects(destination)[0].settings.strokes,project.strokes);
+  writeProjectDraft(source,project);
+  assert.deepEqual(readProjectDraft(source).settings.strokes,project.strokes);
+  const url=new URL(projectLink('https://example.test/',{...project,mapZoom:13}));
+  assert.deepEqual(readProjectLink(url.hash).strokes,[]);
+});
+
+test('les metadades de renglera no poden ser parcials ni aparèixer en altres tipus de traç',()=>{
+  const line={x:20,y:90,endX:40,endY:90,spacing:6};
+  const point={x:20,y:90,radius:.6,gesture:1};
+  const tree={...point,mode:'row',rowId:1,slot:0,line};
+  const erase={...point,mode:'remove-tree'};
+  const save=stroke=>saveProject(memoryStorage(),{name:'Avinguda',settings:{...settings,strokes:[stroke]}});
+  for(const invalid of [{rowId:0},{rowId:1.5},{rowId:undefined},{slot:-1},{slot:undefined},{line:null},{line:undefined},
+    {mode:'remove-tree'},{mode:'single'},{mode:'add'},{mode:'erase'}]){
+    assert.throws(()=>save({...tree,...invalid}));
+  }
+  for(const invalid of [{spacing:5.9},{spacing:20.1},{spacing:'8'},{x:-1},{y:201},{endX:151},{endY:NaN}]){
+    assert.throws(()=>save({...tree,line:{...line,...invalid}}));
+  }
+  for(const invalid of [{rowId:1},{slot:0},{rowId:-1,slot:0},{gesture:undefined},{mode:'single',gesture:undefined}]){
+    assert.throws(()=>save({...erase,...invalid}));
+  }
+  for(const spacing of [6,20])assert.equal(save({...tree,line:{...line,spacing}}).settings.strokes[0].line.spacing,spacing);
+});
+
 test('desar i compartir conserva la tria automàtica o manual de les fonts internacionals',()=>{
   for(const buildingSource of ['auto','andorra','ignfr','lisboa']){
     const project={...settings,strokes:[],mapZoom:13,options:{...settings.options,buildingSource}};

@@ -134,10 +134,10 @@ self.onmessage=async({data})=>{
   if(data.type==='preview-row'){
     // Transient geometry only. Do not rebuild vegetation or modify the model.
     try{
-      const trees=planTreeRow(current?.context,data.start,data.end,data.spacing);
+      const trees=planTreeRow(current?.context,data.start,data.end,data.spacing,data);
       const {vertices,faces}=forestMesh(trees);
       self.postMessage({type:'row-preview',id:data.id,vertices,faces,
-        points:trees.map(({x,y,rx})=>({x,y,radius:rx}))},[vertices.buffer,faces.buffer]);
+        points:trees.map(({x,y,rx,slot})=>({x,y,radius:rx,slot}))},[vertices.buffer,faces.buffer]);
     }catch{self.postMessage({type:'row-preview',id:data.id,points:[],failed:true});}
     return;
   }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planTreeRow,rowTree} from '../src/tree-row.js';
+import {planTreeRow,rowTree,treeEdits,rowLine} from '../src/tree-row.js';
 import {buildModel,updateVegetation,updateBuildings} from '../src/geometry.js';
 import {forestMesh} from '../src/tree-mesh.js';
 import {rowSpacingMinimum} from '../src/tree-scale.js';
@@ -33,6 +33,48 @@ test('la renglera segueix el pendent i conserva el ritme després de creuar un c
 test('les capçades que ja existeixen no es dupliquen a la previsualització',()=>{
   const placements=planTreeRow(ctx,start,end,10);
   assert.deepEqual(planTreeRow({...ctx,placements},start,end,10),[]);
+});
+test('la plantació individual pren la cota del paviment i no relaxa els límits de la renglera',()=>{
+  const point={x:40,y:20},mesh={id:'roads',vertices:[39,19,7,41,19,7,40,22,10],faces:[0,1,2]};
+  const road={...ctx,base:[mesh]};
+  assert.equal(planTreeRow(road,point,point,10).length,0);
+  const [single]=planTreeRow(road,point,point,10,{single:true});
+  assert.equal(single.ground,8);
+  assert.equal(rowTree(road,{mode:'single',x:56,y:20}),undefined);
+  assert.equal(rowTree(road,{mode:'single',x:76,y:20}),undefined);
+});
+test('edita una renglera en un gest, sense duplicats ni recuperar els arbres descartats',()=>{
+  const bbox=[0,0,.002,.002],dem=[{z:0,x:0,y:0,size:2,elev:new Float32Array(4).fill(20)}];
+  const base=buildModel({meta:{bbox},features:[],dem},{size:100,resolution:8,trees:true});
+  const save=(plan,gesture)=>plan.map(({x,y,rx,slot})=>({mode:'row',x,y,radius:rx,gesture,rowId:1,slot}));
+  const first=save(planTreeRow(base.context,start,end,10),1);
+  const planted=updateVegetation(base,{strokes:first});
+  const preview=planTreeRow(planted.context,start,end,10,{rowId:1});
+  assert.equal(preview.length,first.length);
+  const {x,y,slot}=first[2];
+  const strokes=[...first,{mode:'remove-tree',x,y,radius:1,gesture:2,rowId:1,slot}];
+  const cut=updateVegetation(planted,{strokes});
+  assert.equal(cut.treeCount,first.length-1);
+  const changed=planTreeRow(cut.context,{x:20,y:25},{x:85,y:32},15,{rowId:1,excluded:[slot]});
+  const edit=[...strokes,...save(changed,3)];
+  assert.equal(treeEdits(edit).rows.size,1);
+  const result=updateVegetation(cut,{strokes:edit});
+  assert.equal(result.treeCount,changed.length);
+  assert(result.context.placements.every(t=>t.slot!==slot&&t.rowId===1&&t.y>=25));
+  assert.deepEqual(updateVegetation(result,{strokes}).context.placements,cut.context.placements);
+  const extra={mode:'single',x:45,y:45,radius:1,gesture:4};
+  const withOne=updateVegetation(result,{strokes:[...edit,extra]});
+  assert.equal(withOne.treeCount,result.treeCount+1);
+  const without=updateVegetation(withOne,{strokes:[...edit,extra,{...extra,mode:'remove-tree',gesture:5}]});
+  assert.deepEqual(without.context.placements,result.context.placements);
+});
+test('recupera els extrems i la separació de les rengleres antigues',()=>{
+  const points=[10,20,25].map(x=>({x,y:40,gesture:7,mode:'row'}));
+  assert.deepEqual(rowLine(treeEdits(points).rows.get(7),2000),{x:10,y:40,endX:25,endY:40,spacing:10});
+  const normalized=treeEdits(points,2000);
+  assert.deepEqual(normalized.active.map(p=>p.slot),[0,2,3]);
+  const removal={mode:'remove-tree',gesture:8,rowId:7,slot:2,x:20,y:40,radius:1};
+  assert.deepEqual(treeEdits([...points,removal],2000).active.filter(p=>p.mode==='row').map(p=>p.x),[10,25]);
 });
 test('la previsualització coincideix amb la malla, incloses les vores d’edificis, la goma i la reversió',()=>{
   const bbox=[0,0,.002,.002],dem=[{z:0,x:0,y:0,size:2,elev:new Float32Array(4).fill(20)}];

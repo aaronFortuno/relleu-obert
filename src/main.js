@@ -444,6 +444,7 @@ const renderWorkshop=time=>{
   }
   controls.update();
   previewPins.render(!stagedBuild?.preview);
+  treeRowEditor?.render();
   if(contourEditor.active&&!stagedBuild?.preview){
     const {clientWidth:w,clientHeight:h}=view;
     contourEditor.render(point=>{
@@ -1969,6 +1970,7 @@ function syncVegetationControls(updating){
   spacing.disabled=paintDisabled;
   spacing.min=rowSpacingMinimum(!pure&&model&&!isPure(model)?model.scale:0);
   $('#tree-row-value').textContent=spacing.value+' m';
+  if(brush==='row')treeRowEditor?.sync(paintDisabled);
   for(const button of document.querySelectorAll('[data-brush]')){
     const mode=button.dataset.brush;
     if(mode==='horizontal'||mode==='object')continue; // Their editors control placement and saved rows together.
@@ -2060,7 +2062,7 @@ function setBrush(button){
   stopContour();
   contourEditor.clearSnap();
   const before=brush;
-  if(before==='row')treeRowEditor.cancel();
+  if(before==='row')treeRowEditor.cancel(true);
   finishStroke();brush=button.dataset.brush;
   if(pointDraftBrush(before)&&before!==brush){
     pointDraft=[];drawPointDraft();
@@ -2094,6 +2096,7 @@ function syncTreeRowControls(){
   const pure=pureSelected(),active=brush==='row'&&!pure;
   $('[data-brush="row"]').hidden=pure;
   $('#tree-row-settings').hidden=!active;
+  if(active)treeRowEditor?.sync(!canPaint()||pendingVegetation);
   for(const id of ['density','brush-radius']){
     $('#'+id).hidden=$('label[for="'+id+'"]').hidden=active;
   }
@@ -2101,6 +2104,11 @@ function syncTreeRowControls(){
 }
 function syncViewerHint(){
   if(brush==='row'){
+    const hint=treeRowEditor?.hint();
+    if(hint){
+      for(const field of ['#vegetation-brush-note','#viewer-hint .desktop-copy','#viewer-hint .mobile-copy'])$(field).textContent=text(hint);
+      return;
+    }
     const active=treeRowEditor?.started();
     $('#vegetation-brush-note').textContent=text(active?(narrowWorkshop.matches?'row.mobileEnd':'row.end'):'row.help');
     $('#viewer-hint .desktop-copy').textContent=text(active?'row.end':'row.start');
@@ -2269,7 +2277,14 @@ function contourLandAt(clientX,clientY){
   return contourLandHit();
 }
 treeRowEditor=createTreeRowEditor({
-  canvas:renderer.domElement,scene,worker,text,refreshHint:syncViewerHint,
+  canvas:renderer.domElement,scene,group,camera,worker,text,refreshHint:syncViewerHint,
+  state:()=>({strokes,scale:model?.scale}),
+  anchor(x,y){
+    const offsetX=model.width/2,offsetY=model.height/2;
+    contourRay.set(new THREE.Vector3(x-offsetX,y-offsetY,10000),contourDown);
+    const [hit]=contourRay.intersectObjects(contourRayTargets());
+    return {x,y,z:hit?.point.z??0,offsetX,offsetY};
+  },
   enabled:()=>brush==='row'&&!pureSelected()&&canPaint()&&!pendingVegetation,
   locate(clientX,clientY){
     const point=contourLandAt(clientX,clientY);
@@ -2277,9 +2292,9 @@ treeRowEditor=createTreeRowEditor({
     const offsetX=model.width/2,offsetY=model.height/2;
     return {x:point.x+offsetX,y:point.y+offsetY,z:point.z,offsetX,offsetY};
   },
-  plant(points){
+  plant(points,rowId){
     gesture++;
-    for(const point of points)strokes.push({...point,mode:'row',gesture});
+    for(const point of points)strokes.push({...point,gesture,...(point.mode==='row'?{rowId:rowId??gesture}:{})});
     updateTrees();queueProjectDraft(true);
   }
 });
@@ -3092,7 +3107,7 @@ function applyProjectSettings(settings,name=''){
   trailStrokes=trailHistory.accept({...trailFrame,strokes:savedTrails??[]},[]);
   const routeFrame=routeHistory.prepare(modelOptions(),[]);
   drawnRouteStrokes=routeHistory.accept({...routeFrame,strokes:savedDrawnRoute??[]},[]);
-  for(const stroke of [...strokes,...trailStrokes,...drawnRouteStrokes])gesture=Math.max(gesture,stroke.gesture??0);
+  for(const stroke of [...strokes,...trailStrokes,...drawnRouteStrokes])gesture=Math.max(gesture,stroke.gesture??0,stroke.rowId??0);
   syncExaggerationLabel();$('#density').oninput();$('#brush-radius').oninput();
   for(const [id,unit] of textureSliders)syncTextureLabel(id,unit);
   legend();tiling();buildingControls();

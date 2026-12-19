@@ -2,6 +2,10 @@
 
 ## RO-068 — Rengleres d’arbres ornamentals
 
+2026-12-19 · v0.25.21. Selecció des del desplegable o tocant la capçada, dos tiradors i separació editable amb previsualització. «Arbre individual» permet seleccionar i eliminar un arbre o plantar-ne un sobre un camí, a la cota del paviment. Es mantenen les exclusions d’aigua, edificis i vores. Cada edició es desfà en un gest. Les plantilles locals guarden els extrems, la separació i les baixes per posició dins la renglera. Per a les anteriors, s’infereixen els extrems i la separació dels arbres desats.
+
+Al visor local de l’Eixample s’han provat els dos tiradors i el canvi de separació (de 18 a 5 arbres en escurçar la línia i passar de 10 a 20 m), cancel·lar, desfer, eliminar-ne un, reobrir la renglera amb el buit i plantar i retirar un arbre a la cruïlla. Revisió a 1280 × 720 i 1536 × 864. Han passat 126 proves i la compilació local. Pendent de validació al laminador.
+
 2026-12-19 · v0.25.20. Vegetació → Renglera al Model complet. El primer clic fixa l’inici i el segon confirma els punts de la previsualització semitransparent. Clic dret, Esc o el botó de cancel·lació abandonen el traçat. Separació inicial de 10 m, ajustable entre 6 i 20 m amb un mínim de 0,3 mm a la peça. El peu evita vies, aigua i edificis. La capçada, més petita que al bosc, pot tocar una façana. Les interrupcions mantenen la separació del traçat original.
 
 Controls locals a l’Eixample de Barcelona, centre 41.3915, 2.1645, retall de 300 × 300 m a 1:2.000 amb OpenFreeMap i Mapzen. Al motor, 12 arbres previstos i 12 aplicats, una capçada a la façana, cap centre dins una calçada o edifici i la mateixa malla del terreny. En un altre traçat al navegador, 18 previstos i 18 aplicats. S’han comprovat cancel·lació i desfer en un sol gest a 1280 × 720 i 1536 × 864. La plantilla local i l’esborrany conserven els punts. Els enllaços compartits exclouen els traços manuals. Han passat 119 proves i la compilació local. Sense exportar ni laminar.

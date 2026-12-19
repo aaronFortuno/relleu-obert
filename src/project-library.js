@@ -77,13 +77,22 @@ export function validatedSettings(settings){
     }
   }
   catch{throw invalid();}
+  const inFrame=(x,y)=>range(x,-.01,width+.01)&&range(y,-.01,height+.01);
   const cleanedStrokes=Array.from(strokes,stroke=>{
     if(!object(stroke))throw invalid();
-    const {mode,x,y,radius,gesture,density}=stroke;
-    if(!oneOf('add','erase','row')(mode)||!range(x,-.01,width+.01)||!range(y,-.01,height+.01)||
-      !range(radius,.001,30)||(mode==='row'||gesture!=null)&&(!Number.isSafeInteger(gesture)||gesture<0)||
+    const {mode,x,y,radius,gesture,density,rowId,slot,line}=stroke;
+    const point=oneOf('row','single','remove-tree')(mode);
+    if(!(point||oneOf('add','erase')(mode))||!inFrame(x,y)||
+      !range(radius,.001,30)||(point||gesture!=null)&&(!Number.isSafeInteger(gesture)||gesture<0)||
       density!=null&&!range(density,.25,5))throw invalid();
-    return {mode,x,y,radius,...(gesture!=null?{gesture}:{}),...(density!=null?{density}:{})};
+    const clean={mode,x,y,radius,...(gesture!=null?{gesture}:{}),...(density!=null?{density}:{})};
+    // Older rows are stored as independent points sharing just a gesture.
+    if(rowId===undefined&&slot===undefined&&line===undefined)return clean;
+    if(!Number.isSafeInteger(rowId)||rowId<=0||!Number.isSafeInteger(slot)||slot<0)throw invalid();
+    if(mode==='remove-tree'&&line===undefined)return {...clean,rowId,slot};
+    if(mode!=='row'||!object(line)||!inFrame(line.x,line.y)||!inFrame(line.endX,line.endY)||
+      !range(line.spacing,6,20))throw invalid();
+    return {...clean,rowId,slot,line:{x:line.x,y:line.y,endX:line.endX,endY:line.endY,spacing:line.spacing}};
   });
   function cleanLineStrokes(lineStrokes){
     if(lineStrokes===undefined)return undefined;
